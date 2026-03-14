@@ -9,7 +9,9 @@ async function proxyRequest(
 ): Promise<NextResponse> {
   const path = params.path.join("/");
   const url = new URL(request.url);
-  const backendUrl = `${BACKEND_URL}/${path}${url.search}`;
+  // Proxy is mounted at /api/[...path], so path does NOT include the leading "api/"
+  // Backend routes are prefixed with /api/, so we must restore it.
+  const backendUrl = `${BACKEND_URL}/api/${path}${url.search}`;
 
   // Forward headers
   const headers = new Headers();
