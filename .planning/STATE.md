@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-14)
 
 **Core value:** Usuarios de negocio encontram informacoes especificas em grandes volumes de documentos variados em segundos, com trechos relevantes destacados e respostas contextuais via AI.
-**Current focus:** Phase 3 - Gestao (Document & Collection Management)
+**Current focus:** Phase 4 - Busca e AI (Search & AI endpoints)
 
 ## Current Position
 
-Phase: 3 of 4 (Gestao) — Phase complete
-Plan: 1 of 1 in phase 3
-Status: Phase 3 complete — ready for Phase 4
-Last activity: 2026-03-14 - Completed 03-01-PLAN.md (collection CRUD, document management, frontend pages)
+Phase: 4 of 4 (Busca e AI)
+Plan: 1 of 2 in phase 4
+Status: In progress — 04-01 complete, 04-02 pending
+Last activity: 2026-03-14 - Completed 04-01-PLAN.md (search/ask backend, SSE streaming, proxy fix)
 
-Progress: [███████░░░] 75% (5/~7 total plans estimated)
+Progress: [████████░░] 86% (6/7 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: 10 min
-- Total execution time: 49 min
+- Total plans completed: 6
+- Average duration: 9 min
+- Total execution time: 52 min
 
 **By Phase:**
 
@@ -30,10 +30,11 @@ Progress: [███████░░░] 75% (5/~7 total plans estimated)
 | 01-foundation | 2/2 COMPLETE | 24 min | 12 min |
 | 02-ingestao | 2/2 COMPLETE | 9 min | 4.5 min |
 | 03-gestao | 1/1 COMPLETE | 16 min | 16 min |
+| 04-busca-e-ai | 1/2 IN PROGRESS | 3 min | 3 min |
 
 **Recent Trend:**
-- Last 5 plans: 8 min, 6 min, 3 min, 16 min
-- Trend: Phase 3 larger scope (backend + frontend in one plan)
+- Last 5 plans: 6 min, 3 min, 16 min, 3 min
+- Trend: Backend-only plans execute fast (~3 min)
 
 *Updated after each plan completion*
 
@@ -68,6 +69,9 @@ Recent decisions affecting current work:
 - [03-01]: In-memory collection store follows existing convention (same as auth_service, task_service)
 - [03-01]: Collection keyword field added via put_mapping at startup (not INDEX_BODY) for existing index compatibility
 - [03-01]: Terms aggregation with top_hits for document listing avoids scanning all chunks
+- [04-01]: bool.must[knn] + bool.filter[owner + optional] for engine-compatible filtered kNN
+- [04-01]: gpt-4o-mini as RAG answer model for cost efficiency
+- [04-01]: No GPT call when zero chunks match -- returns static message instead of hallucination
 
 ### Pending Todos
 
@@ -83,6 +87,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-14T21:01:00Z
-Stopped at: Completed 03-01-PLAN.md — collection CRUD, document management endpoints, frontend management pages
+Last session: 2026-03-14T23:27:37Z
+Stopped at: Completed 04-01-PLAN.md — search/ask backend with SSE streaming, Next.js proxy fix
 Resume file: None
