@@ -4,9 +4,11 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 
 from config.settings import LOG_LEVEL, ADMIN_EMAIL, ADMIN_PASSWORD, INDEX_NAME
+from api.ask import router as ask_router
 from api.auth import router as auth_router
 from api.collections import router as collections_router
 from api.documents import router as documents_router
+from api.search import router as search_router
 from api.tasks import router as tasks_router
 from dependencies import get_current_user, get_opensearch_client
 from services.auth_service import seed_admin_user
@@ -29,9 +31,11 @@ app.add_middleware(
 )
 
 # Include routers
+app.include_router(ask_router)
 app.include_router(auth_router)
 app.include_router(collections_router)
 app.include_router(documents_router)
+app.include_router(search_router)
 app.include_router(tasks_router)
 
 

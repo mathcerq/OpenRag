@@ -41,6 +41,7 @@ _docling_http_client: httpx.AsyncClient | None = None
 _task_service = None
 _document_service = None
 _collection_service = None
+_search_service = None
 
 
 def get_opensearch_client() -> AsyncOpenSearch:
@@ -103,3 +104,15 @@ def get_collection_service():
             opensearch_client=get_opensearch_client(),
         )
     return _collection_service
+
+
+def get_search_service():
+    """Return the singleton SearchService instance."""
+    global _search_service
+    if _search_service is None:
+        from services.search_service import SearchService
+        _search_service = SearchService(
+            opensearch_client=get_opensearch_client(),
+            openai_client=get_openai_client(),
+        )
+    return _search_service
