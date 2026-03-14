@@ -1,11 +1,12 @@
-"""Document upload endpoints — single file (sync) and batch (async background)."""
+"""Document upload, listing, deletion, and collection assignment endpoints."""
 
 import os
 import tempfile
 
 import structlog
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from config.settings import MAX_FILE_SIZE_MB
 from dependencies import get_current_user, get_document_service, get_task_service
@@ -162,3 +163,55 @@ async def upload_batch(
         status_code=202,
         content={"task_id": task_id, "total_files": len(file_infos)},
     )
+
+
+# ------------------------------------------------------------------
+# Document management (Phase 3)
+# ------------------------------------------------------------------
+
+
+class MoveDocumentRequest(BaseModel):
+    collection_id: str | None = None
+
+
+@router.get("")
+async def list_documents(
+    current_user: dict = Depends(get_current_user),
+):
+    """List all documents for the current user (via OpenSearch aggregation)."""
+    document_service = get_document_service()
+    documents = await document_service.list_documents(owner=current_user["id"])
+    return documents
+
+
+@router.delete("/{document_id}")
+async def delete_document(
+    document_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Delete a document and all its chunks from OpenSearch."""
+    document_service = get_document_service()
+    result = await document_service.delete_document(
+        owner=current_user["id"], document_id=document_id
+    )
+    if result is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return result
+
+
+@router.patch("/{document_id}/collection")
+async def move_document_to_collection(
+    document_id: str,
+    body: MoveDocumentRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Assign or unassign a document to a collection."""
+    document_service = get_document_service()
+    result = await document_service.move_document_to_collection(
+        owner=current_user["id"],
+        document_id=document_id,
+        collection_id=body.collection_id,
+    )
+    if result is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return result

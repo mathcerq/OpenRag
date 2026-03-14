@@ -119,3 +119,165 @@ class DocumentService:
             "document_id": file_hash,
             "chunks": indexed_count,
         }
+
+    # ------------------------------------------------------------------
+    # Document management (Phase 3)
+    # ------------------------------------------------------------------
+
+    async def list_documents(self, owner: str) -> list[dict]:
+        """List all documents for a user via terms aggregation on document_id.
+
+        Returns a list of dicts with document_id, filename, mimetype,
+        collection, indexed_time, and chunk_count.
+        """
+        result = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={
+                "size": 0,
+                "query": {"term": {"owner": owner}},
+                "aggs": {
+                    "documents": {
+                        "terms": {"field": "document_id", "size": 10000},
+                        "aggs": {
+                            "doc_info": {
+                                "top_hits": {
+                                    "size": 1,
+                                    "_source": [
+                                        "filename",
+                                        "mimetype",
+                                        "collection",
+                                        "indexed_time",
+                                    ],
+                                }
+                            }
+                        },
+                    }
+                },
+            },
+        )
+
+        documents = []
+        for bucket in result["aggregations"]["documents"]["buckets"]:
+            hit = bucket["doc_info"]["hits"]["hits"][0]["_source"]
+            documents.append(
+                {
+                    "document_id": bucket["key"],
+                    "filename": hit.get("filename", ""),
+                    "mimetype": hit.get("mimetype", ""),
+                    "collection": hit.get("collection"),
+                    "indexed_time": hit.get("indexed_time", ""),
+                    "chunk_count": bucket["doc_count"],
+                }
+            )
+
+        logger.info("Documents listed", owner=owner, count=len(documents))
+        return documents
+
+    async def delete_document(self, owner: str, document_id: str) -> dict | None:
+        """Delete all chunks for a document. Returns None if not found/not owned."""
+        # Verify ownership
+        check = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={
+                "size": 1,
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                        ]
+                    }
+                },
+            },
+        )
+        if check["hits"]["total"]["value"] == 0:
+            return None
+
+        result = await self.opensearch.delete_by_query(
+            index=INDEX_NAME,
+            body={
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                        ]
+                    }
+                }
+            },
+        )
+
+        deleted = result.get("deleted", 0)
+        logger.info(
+            "Document deleted",
+            document_id=document_id,
+            owner=owner,
+            deleted_chunks=deleted,
+        )
+        return {"document_id": document_id, "deleted_chunks": deleted}
+
+    async def move_document_to_collection(
+        self, owner: str, document_id: str, collection_id: str | None
+    ) -> dict | None:
+        """Move a document to a collection (or unassign if collection_id is None).
+
+        Returns None if document not found or not owned.
+        """
+        # Verify ownership
+        check = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={
+                "size": 1,
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                        ]
+                    }
+                },
+            },
+        )
+        if check["hits"]["total"]["value"] == 0:
+            return None
+
+        script_source = (
+            "ctx._source.collection = params.coll"
+            if collection_id is not None
+            else "ctx._source.collection = null"
+        )
+        script_params = {"coll": collection_id} if collection_id is not None else {}
+
+        result = await self.opensearch.update_by_query(
+            index=INDEX_NAME,
+            body={
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                        ]
+                    }
+                },
+                "script": {
+                    "source": script_source,
+                    "lang": "painless",
+                    "params": script_params,
+                },
+            },
+            conflicts="proceed",
+        )
+
+        updated = result.get("updated", 0)
+        logger.info(
+            "Document moved",
+            document_id=document_id,
+            collection=collection_id,
+            owner=owner,
+            updated_chunks=updated,
+        )
+        return {
+            "document_id": document_id,
+            "collection": collection_id,
+            "updated_chunks": updated,
+        }
