@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-14)
 
 **Core value:** Usuarios de negocio encontram informacoes especificas em grandes volumes de documentos variados em segundos, com trechos relevantes destacados e respostas contextuais via AI.
-**Current focus:** Phase 2 - Documents & Search
+**Current focus:** Phase 3 - Gestao (Document & Collection Management)
 
 ## Current Position
 
-Phase: 2 of 4 (Ingestao) — Phase complete
-Plan: 2 of 2 in phase 2
-Status: Phase 2 complete — ready for Phase 3
-Last activity: 2026-03-14 - Completed 02-02-PLAN.md (upload frontend — drag-and-drop UI, typed API client, real-time batch polling)
+Phase: 3 of 4 (Gestao) — In progress
+Plan: 1 of 1 in phase 3
+Status: Phase 3 complete — ready for Phase 4
+Last activity: 2026-03-14 - Completed 03-01-PLAN.md (collection CRUD, document management, frontend pages)
 
-Progress: [████░░░░░░] 50% (4/~8 total plans estimated)
+Progress: [██████░░░░] 62% (5/~8 total plans estimated)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: 8 min
-- Total execution time: 33 min
+- Total plans completed: 5
+- Average duration: 10 min
+- Total execution time: 49 min
 
 **By Phase:**
 
@@ -29,10 +29,11 @@ Progress: [████░░░░░░] 50% (4/~8 total plans estimated)
 |-------|-------|-------|----------|
 | 01-foundation | 2/2 COMPLETE | 24 min | 12 min |
 | 02-ingestao | 2/2 COMPLETE | 9 min | 4.5 min |
+| 03-gestao | 1/1 COMPLETE | 16 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 16 min, 8 min, 6 min, 3 min
-- Trend: improving (fastest plan yet at 3 min)
+- Last 5 plans: 8 min, 6 min, 3 min, 16 min
+- Trend: Phase 3 larger scope (backend + frontend in one plan)
 
 *Updated after each plan completion*
 
@@ -64,6 +65,9 @@ Recent decisions affecting current work:
 - [02-02]: Native HTML5 drag events (no react-dropzone) — bundle pequeno, sem dependencia externa
 - [02-02]: Recursive setTimeout polling (nao setInterval) — cancelamento limpo via stopped flag em useEffect cleanup
 - [02-02]: Home page usa grid-cols-1 md:grid-cols-2 para cards de navegacao — pronto para Phase 3 (colecoes, busca)
+- [03-01]: In-memory collection store follows existing convention (same as auth_service, task_service)
+- [03-01]: Collection keyword field added via put_mapping at startup (not INDEX_BODY) for existing index compatibility
+- [03-01]: Terms aggregation with top_hits for document listing avoids scanning all chunks
 
 ### Pending Todos
 
@@ -74,10 +78,11 @@ Recent decisions affecting current work:
 
 - In-memory user store resets on backend restart. Acceptable for Phase 1/2 single-admin.
 - In-memory task store (TaskService) resets on backend restart — task status lost. Accepted limitation for Phase 2.
+- In-memory collection store (CollectionService) resets on backend restart — collections lost. Accepted limitation.
 - OPENAI_API_KEY must be set in .env before document upload will succeed.
 
 ## Session Continuity
 
-Last session: 2026-03-14T14:51:00Z
-Stopped at: Completed 02-02-PLAN.md — upload frontend (drag-and-drop UI, batch polling, home nav cards)
+Last session: 2026-03-14T21:01:00Z
+Stopped at: Completed 03-01-PLAN.md — collection CRUD, document management endpoints, frontend management pages
 Resume file: None
