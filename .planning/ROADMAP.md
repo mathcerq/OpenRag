@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation** - Infraestrutura Docker, configuracao e autenticacao basica
 - [x] **Phase 2: Ingestao** - Pipeline de upload, parsing Docling, OCR e embeddings no OpenSearch
 - [x] **Phase 3: Gestao** - Colecoes de documentos, listagem e remocao
-- [ ] **Phase 4: Busca e AI** - Busca semantica com trechos destacados, filtros, preview e chat GPT
+- [x] **Phase 4: Busca e AI** - Busca semantica com trechos destacados, filtros, preview e chat GPT
 
 ## Phase Details
 
@@ -71,11 +71,11 @@ Plans:
   2. Usuario pode fazer uma pergunta em linguagem natural e receber resposta do GPT com contexto dos documentos
   3. Usuario pode filtrar resultados por tipo de documento, data de upload e colecao
   4. Usuario pode ver o preview do documento original ao lado do trecho encontrado nos resultados
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 04-01: Busca semantica no OpenSearch com highlighting de trechos e filtros
-- [ ] 04-02: Chat AI com GPT + preview de documento integrado na UI de resultados
+- [x] 04-01-PLAN.md — Backend: kNN semantic search API with filters, SSE streaming GPT Q&A endpoint, Next.js proxy SSE fix
+- [x] 04-02-PLAN.md — Frontend: search page with highlighting, filters, AI chat tab, document preview panel, home nav card
 
 ## Progress
 
@@ -87,4 +87,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation | 2/2 | ✓ Complete | 2026-03-14 |
 | 2. Ingestao | 2/2 | ✓ Complete | 2026-03-14 |
 | 3. Gestao | 1/1 | ✓ Complete | 2026-03-14 |
-| 4. Busca e AI | 0/2 | Not started | - |
+| 4. Busca e AI | 2/2 | ✓ Complete | 2026-03-14 |

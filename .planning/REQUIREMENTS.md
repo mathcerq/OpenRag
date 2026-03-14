@@ -14,10 +14,10 @@
 
 ### Busca
 
-- [ ] **SRCH-01**: Usuario pode pesquisar documentos e ver trechos relevantes destacados
-- [ ] **SRCH-02**: Usuario pode fazer perguntas em linguagem natural e receber respostas do GPT com contexto dos documentos
-- [ ] **SRCH-03**: Usuario pode filtrar resultados por tipo de documento, data e colecao
-- [ ] **SRCH-04**: Usuario pode visualizar preview do documento original ao lado do trecho encontrado
+- [x] **SRCH-01**: Usuario pode pesquisar documentos e ver trechos relevantes destacados
+- [x] **SRCH-02**: Usuario pode fazer perguntas em linguagem natural e receber respostas do GPT com contexto dos documentos
+- [x] **SRCH-03**: Usuario pode filtrar resultados por tipo de documento, data e colecao
+- [x] **SRCH-04**: Usuario pode visualizar preview do documento original ao lado do trecho encontrado
 
 ### Gestao
 
@@ -75,10 +75,10 @@
 | MGMT-01 | Phase 3 | Complete |
 | MGMT-02 | Phase 3 | Complete |
 | MGMT-03 | Phase 3 | Complete |
-| SRCH-01 | Phase 4 | Pending |
-| SRCH-02 | Phase 4 | Pending |
-| SRCH-03 | Phase 4 | Pending |
-| SRCH-04 | Phase 4 | Pending |
+| SRCH-01 | Phase 4 | Complete |
+| SRCH-02 | Phase 4 | Complete |
+| SRCH-03 | Phase 4 | Complete |
+| SRCH-04 | Phase 4 | Complete |
 
 **Coverage:**
 - v1 requirements: 15 total
@@ -87,4 +87,4 @@
 
 ---
 *Requirements defined: 2026-03-14*
-*Last updated: 2026-03-14 after Phase 3 completion*
+*Last updated: 2026-03-14 after Phase 4 completion*
