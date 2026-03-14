@@ -6,7 +6,7 @@ const BACKEND_URL = `http://${BACKEND_HOST}:8000`;
 async function proxyRequest(
   request: NextRequest,
   params: { path: string[] }
-): Promise<NextResponse> {
+): Promise<Response | NextResponse> {
   const path = params.path.join("/");
   const url = new URL(request.url);
   // Proxy is mounted at /api/[...path], so path does NOT include the leading "api/"
@@ -46,6 +46,15 @@ async function proxyRequest(
       // Forward Set-Cookie and other important headers
       responseHeaders.set(key, value);
     });
+
+    // SSE streaming passthrough — avoid buffering the entire response
+    const contentType = backendResponse.headers.get("content-type") || "";
+    if (contentType.includes("text/event-stream") && backendResponse.body) {
+      return new Response(backendResponse.body, {
+        status: backendResponse.status,
+        headers: responseHeaders,
+      });
+    }
 
     const responseBody = await backendResponse.arrayBuffer();
 
