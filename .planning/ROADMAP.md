@@ -28,11 +28,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Configuracao de API keys e portas e feita exclusivamente via arquivo .env sem alteracoes no codigo
   3. Endpoints `/health` de cada servico retornam status 200 e podem ser monitorados
   4. Usuario pode fazer login com email/senha e acessar a plataforma protegida
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01: Docker Compose + servicos base (FastAPI, Next.js, OpenSearch)
-- [ ] 01-02: Configuracao .env, health checks e autenticacao basica
+- [ ] 01-01-PLAN.md — Docker Compose + servicos base (FastAPI, Next.js, OpenSearch) + frontend skeleton com proxy
+- [ ] 01-02-PLAN.md — Autenticacao email/senha com JWT cookie + login page + protecao de rotas
 
 ### Phase 2: Ingestao
 **Goal**: Usuarios podem fazer upload de PDFs e imagens que sao processados automaticamente e indexados para busca
@@ -84,7 +84,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/2 | Not started | - |
+| 1. Foundation | 0/2 | Planned | - |
 | 2. Ingestao | 0/2 | Not started | - |
 | 3. Gestao | 0/1 | Not started | - |
 | 4. Busca e AI | 0/2 | Not started | - |
