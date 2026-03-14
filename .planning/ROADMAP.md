@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Infraestrutura Docker, configuracao e autenticacao basica
 - [x] **Phase 2: Ingestao** - Pipeline de upload, parsing Docling, OCR e embeddings no OpenSearch
-- [ ] **Phase 3: Gestao** - Colecoes de documentos, listagem e remocao
+- [x] **Phase 3: Gestao** - Colecoes de documentos, listagem e remocao
 - [ ] **Phase 4: Busca e AI** - Busca semantica com trechos destacados, filtros, preview e chat GPT
 
 ## Phase Details
@@ -57,10 +57,10 @@ Plans:
   1. Usuario pode criar colecoes nomeadas e mover documentos entre elas
   2. Usuario pode ver lista completa de todos os documentos ingeridos com nome, tipo, colecao e status
   3. Usuario pode deletar um documento e confirmar que seus embeddings foram removidos do OpenSearch
-**Plans**: TBD
+**Plans**: 1 plan
 
 Plans:
-- [ ] 03-01: API e UI de colecoes e gestao de documentos (listagem, delete)
+- [x] 03-01-PLAN.md — Collection CRUD + document management API + frontend pages (documents table, collections cards, home nav)
 
 ### Phase 4: Busca e AI
 **Goal**: Usuarios encontram informacoes especificas em documentos via busca semantica e perguntas em linguagem natural
@@ -86,5 +86,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundation | 2/2 | ✓ Complete | 2026-03-14 |
 | 2. Ingestao | 2/2 | ✓ Complete | 2026-03-14 |
-| 3. Gestao | 0/1 | Not started | - |
+| 3. Gestao | 1/1 | ✓ Complete | 2026-03-14 |
 | 4. Busca e AI | 0/2 | Not started | - |

@@ -21,9 +21,9 @@
 
 ### Gestao
 
-- [ ] **MGMT-01**: Usuario pode criar e gerenciar colecoes de documentos
-- [ ] **MGMT-02**: Usuario pode ver lista de todos os documentos ingeridos com status
-- [ ] **MGMT-03**: Usuario pode deletar documentos e seus embeddings
+- [x] **MGMT-01**: Usuario pode criar e gerenciar colecoes de documentos
+- [x] **MGMT-02**: Usuario pode ver lista de todos os documentos ingeridos com status
+- [x] **MGMT-03**: Usuario pode deletar documentos e seus embeddings
 - [x] **MGMT-04**: Usuario pode fazer login com email/senha para acessar a plataforma
 
 ### Infraestrutura
@@ -72,9 +72,9 @@
 | INGST-02 | Phase 2 | Complete |
 | INGST-03 | Phase 2 | Complete |
 | INGST-04 | Phase 2 | Complete |
-| MGMT-01 | Phase 3 | Pending |
-| MGMT-02 | Phase 3 | Pending |
-| MGMT-03 | Phase 3 | Pending |
+| MGMT-01 | Phase 3 | Complete |
+| MGMT-02 | Phase 3 | Complete |
+| MGMT-03 | Phase 3 | Complete |
 | SRCH-01 | Phase 4 | Pending |
 | SRCH-02 | Phase 4 | Pending |
 | SRCH-03 | Phase 4 | Pending |
@@ -87,4 +87,4 @@
 
 ---
 *Requirements defined: 2026-03-14*
-*Last updated: 2026-03-14 after Phase 2 completion*
+*Last updated: 2026-03-14 after Phase 3 completion*
