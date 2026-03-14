@@ -13,7 +13,7 @@ Plataforma de ingestao e busca inteligente de documentos construida sobre o stac
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Infraestrutura Docker, configuracao e autenticacao basica
-- [ ] **Phase 2: Ingestao** - Pipeline de upload, parsing Docling, OCR e embeddings no OpenSearch
+- [x] **Phase 2: Ingestao** - Pipeline de upload, parsing Docling, OCR e embeddings no OpenSearch
 - [ ] **Phase 3: Gestao** - Colecoes de documentos, listagem e remocao
 - [ ] **Phase 4: Busca e AI** - Busca semantica com trechos destacados, filtros, preview e chat GPT
 
@@ -43,11 +43,11 @@ Plans:
   2. Usuario pode fazer upload de imagens escaneadas que passam por OCR automatico via Docling
   3. Usuario pode enviar multiplos arquivos de uma vez em um unico upload em lote
   4. Usuario pode ver o status de processamento de cada documento (pendente, processando, indexado, erro)
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02-01: API de upload + pipeline Docling (parsing, OCR, chunking)
-- [ ] 02-02: Geracao de embeddings e indexacao no OpenSearch + UI de upload com status
+- [x] 02-01-PLAN.md — Backend: upload API, docling-serve sidecar, document processing pipeline, embeddings, OpenSearch kNN indexing, task status tracking
+- [x] 02-02-PLAN.md — Frontend: drag-and-drop upload UI, typed API client, batch progress polling, upload page with status display
 
 ### Phase 3: Gestao
 **Goal**: Usuarios podem organizar documentos em colecoes e gerenciar o acervo ingerido
@@ -85,6 +85,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 2/2 | ✓ Complete | 2026-03-14 |
-| 2. Ingestao | 0/2 | Not started | - |
+| 2. Ingestao | 2/2 | ✓ Complete | 2026-03-14 |
 | 3. Gestao | 0/1 | Not started | - |
 | 4. Busca e AI | 0/2 | Not started | - |

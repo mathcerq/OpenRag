@@ -7,10 +7,10 @@
 
 ### Ingestao
 
-- [ ] **INGST-01**: Usuario pode fazer upload de PDFs via drag-and-drop ou seletor de arquivo
-- [ ] **INGST-02**: Usuario pode fazer upload de imagens com OCR automatico via Docling
-- [ ] **INGST-03**: Usuario pode enviar multiplos arquivos de uma vez (upload em lote)
-- [ ] **INGST-04**: Usuario pode visualizar status do pipeline de processamento de cada documento
+- [x] **INGST-01**: Usuario pode fazer upload de PDFs via drag-and-drop ou seletor de arquivo
+- [x] **INGST-02**: Usuario pode fazer upload de imagens com OCR automatico via Docling
+- [x] **INGST-03**: Usuario pode enviar multiplos arquivos de uma vez (upload em lote)
+- [x] **INGST-04**: Usuario pode visualizar status do pipeline de processamento de cada documento
 
 ### Busca
 
@@ -68,10 +68,10 @@
 | INFRA-02 | Phase 1 | Complete |
 | INFRA-03 | Phase 1 | Complete |
 | MGMT-04 | Phase 1 | Complete |
-| INGST-01 | Phase 2 | Pending |
-| INGST-02 | Phase 2 | Pending |
-| INGST-03 | Phase 2 | Pending |
-| INGST-04 | Phase 2 | Pending |
+| INGST-01 | Phase 2 | Complete |
+| INGST-02 | Phase 2 | Complete |
+| INGST-03 | Phase 2 | Complete |
+| INGST-04 | Phase 2 | Complete |
 | MGMT-01 | Phase 3 | Pending |
 | MGMT-02 | Phase 3 | Pending |
 | MGMT-03 | Phase 3 | Pending |
@@ -87,4 +87,4 @@
 
 ---
 *Requirements defined: 2026-03-14*
-*Last updated: 2026-03-14 after roadmap creation*
+*Last updated: 2026-03-14 after Phase 2 completion*
