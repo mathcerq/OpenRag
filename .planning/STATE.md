@@ -9,28 +9,29 @@ See: .planning/PROJECT.md (updated 2026-03-14)
 
 ## Current Position
 
-Phase: 1 of 4 (Foundation) — COMPLETE
-Plan: 2 of 2 in phase 1
-Status: Phase complete
-Last activity: 2026-03-14 - Completed 01-02-PLAN.md (JWT auth — login/me/logout endpoints + frontend auth context)
+Phase: 2 of 4 (Ingestao) — In progress
+Plan: 1 of ~2 in phase 2
+Status: In progress
+Last activity: 2026-03-14 - Completed 02-01-PLAN.md (document ingestion pipeline — upload API, docling-serve, embeddings, OpenSearch kNN)
 
-Progress: [██░░░░░░░░] 25% (2/~8 total plans estimated)
+Progress: [███░░░░░░░] 37% (3/~8 total plans estimated)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 12 min
-- Total execution time: 24 min
+- Total plans completed: 3
+- Average duration: 10 min
+- Total execution time: 30 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 2/2 COMPLETE | 24 min | 12 min |
+| 02-ingestao | 1/~2 in progress | 6 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 16 min, 8 min
+- Last 5 plans: 16 min, 8 min, 6 min
 - Trend: improving
 
 *Updated after each plan completion*
@@ -55,17 +56,25 @@ Recent decisions affecting current work:
 - [01-02]: In-memory user store com seed no startup — sem DB para Phase 1
 - [01-02]: Proxy Next.js prepend api/ prefix: /api/[...path] recebe path sem "api/", backend espera /api/*
 - [01-02]: pwdlib PasswordHash.recommended() seleciona Argon2 automaticamente
+- [02-01]: Singleton factories em dependencies.py como funcoes simples (nao FastAPI Depends) — background tasks precisam dos clients fora do request context
+- [02-01]: text-embedding-3-small hardcoded 1536 dims para v1; configuravel sera fase posterior
+- [02-01]: docling-serve NAO no depends_on do backend — demora 60-120s para carregar modelos ML; indisponibilidade retorna 503
+- [02-01]: Imagens (jpg/png/tiff/bmp/gif) sempre usam do_ocr=true; PDFs usam false por default
+- [02-01]: In-memory task store aceito para Phase 2 — sem persistencia, reinicio apaga tasks
 
 ### Pending Todos
 
-None — Phase 1 complete. Ready to start Phase 2 (Documents & Search).
+- Add OPENAI_API_KEY to .env before first document upload
+- docling-serve takes 60-120s to load models on first start — first upload may return 503, retry after
 
 ### Blockers/Concerns
 
-- In-memory user store resets on backend restart. Acceptable for Phase 1 single-admin. Phase 2+ will need DB-backed user store if multi-user required.
+- In-memory user store resets on backend restart. Acceptable for Phase 1/2 single-admin.
+- In-memory task store (TaskService) resets on backend restart — task status lost. Accepted limitation for Phase 2.
+- OPENAI_API_KEY must be set in .env before document upload will succeed.
 
 ## Session Continuity
 
-Last session: 2026-03-14T14:06:09Z
-Stopped at: Completed 01-02-PLAN.md — JWT auth end-to-end working via Docker Compose
+Last session: 2026-03-14T14:44:51Z
+Stopped at: Completed 02-01-PLAN.md — full ingestion pipeline (upload -> docling -> embed -> index)
 Resume file: None
