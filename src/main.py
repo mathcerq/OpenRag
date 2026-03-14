@@ -1,9 +1,12 @@
 import uvicorn
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 
-from config.settings import LOG_LEVEL
+from config.settings import LOG_LEVEL, ADMIN_EMAIL, ADMIN_PASSWORD
+from api.auth import router as auth_router
+from dependencies import get_current_user
+from services.auth_service import seed_admin_user
 
 logger = structlog.get_logger()
 
@@ -21,6 +24,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Include routers
+app.include_router(auth_router)
+
+
+@app.on_event("startup")
+async def startup_event():
+    """Seed admin user on startup."""
+    seed_admin_user(ADMIN_EMAIL, ADMIN_PASSWORD)
+    logger.info("OpenRAG backend started")
+
 
 @app.get("/")
 async def root():
@@ -30,6 +43,12 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/api/protected")
+async def protected(current_user: dict = Depends(get_current_user)):
+    """Test protected route — requires valid auth cookie."""
+    return {"message": "Access granted", "user": current_user}
 
 
 if __name__ == "__main__":
