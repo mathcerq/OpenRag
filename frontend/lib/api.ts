@@ -272,3 +272,90 @@ export async function deleteCollection(collectionId: string): Promise<void> {
     throw new Error(detail);
   }
 }
+
+// ------------------------------------------------------------------
+// Search & AI (Phase 4)
+// ------------------------------------------------------------------
+
+export interface SearchResult {
+  document_id: string;
+  filename: string;
+  mimetype: string;
+  page: number;
+  text: string;
+  collection: string | null;
+  indexed_time: string;
+  score: number;
+}
+
+export interface SearchRequest {
+  query: string;
+  k?: number;
+  collection?: string | null;
+  mimetype?: string | null;
+  date_from?: string | null;
+  date_to?: string | null;
+}
+
+export async function searchDocuments(
+  req: SearchRequest
+): Promise<SearchResult[]> {
+  const res = await fetch("/api/search", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req),
+  });
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+
+  return res.json();
+}
+
+export async function askQuestion(
+  question: string,
+  onChunk: (text: string) => void,
+  collection?: string | null
+): Promise<void> {
+  const res = await fetch("/api/ask", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, collection: collection ?? null }),
+  });
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const text = decoder.decode(value, { stream: true });
+    for (const line of text.split("\n")) {
+      if (line.startsWith("data: ")) {
+        const data = line.slice(6).trim();
+        if (data && data !== "[DONE]") onChunk(data);
+      }
+    }
+  }
+}
