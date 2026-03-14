@@ -152,6 +152,36 @@ export default function Home() {
               Organize documentos em colecoes
             </p>
           </Link>
+
+          {/* Busca */}
+          <Link
+            href="/search"
+            className="group flex flex-col rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition hover:border-amber-300 hover:shadow-md"
+          >
+            <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-600 transition group-hover:bg-amber-100">
+              <svg
+                className="h-5 w-5"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                />
+              </svg>
+            </div>
+            <h3 className="text-base font-semibold text-gray-900">
+              Busca
+            </h3>
+            <p className="mt-1 text-sm text-gray-500">
+              Pesquise e pergunte sobre seus documentos
+            </p>
+          </Link>
         </div>
       </div>
     </main>
