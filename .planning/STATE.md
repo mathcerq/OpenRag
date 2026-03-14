@@ -9,30 +9,30 @@ See: .planning/PROJECT.md (updated 2026-03-14)
 
 ## Current Position
 
-Phase: 2 of 4 (Ingestao) — In progress
-Plan: 1 of ~2 in phase 2
-Status: In progress
-Last activity: 2026-03-14 - Completed 02-01-PLAN.md (document ingestion pipeline — upload API, docling-serve, embeddings, OpenSearch kNN)
+Phase: 2 of 4 (Ingestao) — Phase complete
+Plan: 2 of 2 in phase 2
+Status: Phase 2 complete — ready for Phase 3
+Last activity: 2026-03-14 - Completed 02-02-PLAN.md (upload frontend — drag-and-drop UI, typed API client, real-time batch polling)
 
-Progress: [███░░░░░░░] 37% (3/~8 total plans estimated)
+Progress: [████░░░░░░] 50% (4/~8 total plans estimated)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: 10 min
-- Total execution time: 30 min
+- Total plans completed: 4
+- Average duration: 8 min
+- Total execution time: 33 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 2/2 COMPLETE | 24 min | 12 min |
-| 02-ingestao | 1/~2 in progress | 6 min | 6 min |
+| 02-ingestao | 2/2 COMPLETE | 9 min | 4.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 16 min, 8 min, 6 min
-- Trend: improving
+- Last 5 plans: 16 min, 8 min, 6 min, 3 min
+- Trend: improving (fastest plan yet at 3 min)
 
 *Updated after each plan completion*
 
@@ -61,6 +61,9 @@ Recent decisions affecting current work:
 - [02-01]: docling-serve NAO no depends_on do backend — demora 60-120s para carregar modelos ML; indisponibilidade retorna 503
 - [02-01]: Imagens (jpg/png/tiff/bmp/gif) sempre usam do_ocr=true; PDFs usam false por default
 - [02-01]: In-memory task store aceito para Phase 2 — sem persistencia, reinicio apaga tasks
+- [02-02]: Native HTML5 drag events (no react-dropzone) — bundle pequeno, sem dependencia externa
+- [02-02]: Recursive setTimeout polling (nao setInterval) — cancelamento limpo via stopped flag em useEffect cleanup
+- [02-02]: Home page usa grid-cols-1 md:grid-cols-2 para cards de navegacao — pronto para Phase 3 (colecoes, busca)
 
 ### Pending Todos
 
@@ -75,6 +78,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-03-14T14:44:51Z
-Stopped at: Completed 02-01-PLAN.md — full ingestion pipeline (upload -> docling -> embed -> index)
+Last session: 2026-03-14T14:51:00Z
+Stopped at: Completed 02-02-PLAN.md — upload frontend (drag-and-drop UI, batch polling, home nav cards)
 Resume file: None
