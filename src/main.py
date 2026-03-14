@@ -3,10 +3,13 @@ import structlog
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 
-from config.settings import LOG_LEVEL, ADMIN_EMAIL, ADMIN_PASSWORD
+from config.settings import LOG_LEVEL, ADMIN_EMAIL, ADMIN_PASSWORD, INDEX_NAME
 from api.auth import router as auth_router
-from dependencies import get_current_user
+from api.documents import router as documents_router
+from api.tasks import router as tasks_router
+from dependencies import get_current_user, get_opensearch_client
 from services.auth_service import seed_admin_user
+from utils.embeddings import init_index
 
 logger = structlog.get_logger()
 
@@ -26,12 +29,19 @@ app.add_middleware(
 
 # Include routers
 app.include_router(auth_router)
+app.include_router(documents_router)
+app.include_router(tasks_router)
 
 
 @app.on_event("startup")
 async def startup_event():
-    """Seed admin user on startup."""
+    """Seed admin user and initialize OpenSearch index on startup."""
     seed_admin_user(ADMIN_EMAIL, ADMIN_PASSWORD)
+
+    opensearch_client = get_opensearch_client()
+    await init_index(opensearch_client, INDEX_NAME)
+    logger.info("OpenSearch index initialized", index=INDEX_NAME)
+
     logger.info("OpenRAG backend started")
 
 
