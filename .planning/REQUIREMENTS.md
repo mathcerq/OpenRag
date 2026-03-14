@@ -24,13 +24,13 @@
 - [ ] **MGMT-01**: Usuario pode criar e gerenciar colecoes de documentos
 - [ ] **MGMT-02**: Usuario pode ver lista de todos os documentos ingeridos com status
 - [ ] **MGMT-03**: Usuario pode deletar documentos e seus embeddings
-- [ ] **MGMT-04**: Usuario pode fazer login com email/senha para acessar a plataforma
+- [x] **MGMT-04**: Usuario pode fazer login com email/senha para acessar a plataforma
 
 ### Infraestrutura
 
-- [ ] **INFRA-01**: Todos os servicos sobem com um unico docker-compose up
-- [ ] **INFRA-02**: Configuracao de API keys, portas e parametros via arquivo .env
-- [ ] **INFRA-03**: Endpoints de health check para cada servico
+- [x] **INFRA-01**: Todos os servicos sobem com um unico docker-compose up
+- [x] **INFRA-02**: Configuracao de API keys, portas e parametros via arquivo .env
+- [x] **INFRA-03**: Endpoints de health check para cada servico
 
 ## v2 Requirements
 
@@ -64,10 +64,10 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | Phase 1 | Pending |
-| INFRA-02 | Phase 1 | Pending |
-| INFRA-03 | Phase 1 | Pending |
-| MGMT-04 | Phase 1 | Pending |
+| INFRA-01 | Phase 1 | Complete |
+| INFRA-02 | Phase 1 | Complete |
+| INFRA-03 | Phase 1 | Complete |
+| MGMT-04 | Phase 1 | Complete |
 | INGST-01 | Phase 2 | Pending |
 | INGST-02 | Phase 2 | Pending |
 | INGST-03 | Phase 2 | Pending |

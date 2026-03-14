@@ -12,7 +12,7 @@ Plataforma de ingestao e busca inteligente de documentos construida sobre o stac
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - Infraestrutura Docker, configuracao e autenticacao basica
+- [x] **Phase 1: Foundation** - Infraestrutura Docker, configuracao e autenticacao basica
 - [ ] **Phase 2: Ingestao** - Pipeline de upload, parsing Docling, OCR e embeddings no OpenSearch
 - [ ] **Phase 3: Gestao** - Colecoes de documentos, listagem e remocao
 - [ ] **Phase 4: Busca e AI** - Busca semantica com trechos destacados, filtros, preview e chat GPT
@@ -31,8 +31,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Docker Compose + servicos base (FastAPI, Next.js, OpenSearch) + frontend skeleton com proxy
-- [ ] 01-02-PLAN.md — Autenticacao email/senha com JWT cookie + login page + protecao de rotas
+- [x] 01-01-PLAN.md — Docker Compose + servicos base (FastAPI, Next.js, OpenSearch) + frontend skeleton com proxy
+- [x] 01-02-PLAN.md — Autenticacao email/senha com JWT cookie + login page + protecao de rotas
 
 ### Phase 2: Ingestao
 **Goal**: Usuarios podem fazer upload de PDFs e imagens que sao processados automaticamente e indexados para busca
@@ -84,7 +84,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/2 | Planned | - |
+| 1. Foundation | 2/2 | ✓ Complete | 2026-03-14 |
 | 2. Ingestao | 0/2 | Not started | - |
 | 3. Gestao | 0/1 | Not started | - |
 | 4. Busca e AI | 0/2 | Not started | - |
