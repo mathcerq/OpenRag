@@ -116,3 +116,159 @@ export async function getTaskStatus(
 
   return res.json();
 }
+
+// ------------------------------------------------------------------
+// Document & Collection management (Phase 3)
+// ------------------------------------------------------------------
+
+export interface DocumentInfo {
+  document_id: string;
+  filename: string;
+  mimetype: string;
+  collection: string | null;
+  indexed_time: string;
+  chunk_count: number;
+}
+
+export interface CollectionInfo {
+  collection_id: string;
+  name: string;
+  created_at: number;
+}
+
+export async function listDocuments(): Promise<DocumentInfo[]> {
+  const res = await fetch("/api/documents", {
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+
+  return res.json();
+}
+
+export async function deleteDocument(
+  documentId: string
+): Promise<{ document_id: string; deleted_chunks: number }> {
+  const res = await fetch(`/api/documents/${documentId}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  if (res.status === 404) {
+    throw new Error("Documento nao encontrado.");
+  }
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+
+  return res.json();
+}
+
+export async function moveDocument(
+  documentId: string,
+  collectionId: string | null
+): Promise<void> {
+  const res = await fetch(`/api/documents/${documentId}/collection`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ collection_id: collectionId }),
+  });
+
+  if (res.status === 404) {
+    throw new Error("Documento nao encontrado.");
+  }
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+}
+
+export async function listCollections(): Promise<CollectionInfo[]> {
+  const res = await fetch("/api/collections", {
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+
+  return res.json();
+}
+
+export async function createCollection(
+  name: string
+): Promise<CollectionInfo> {
+  const res = await fetch("/api/collections", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+
+  return res.json();
+}
+
+export async function deleteCollection(collectionId: string): Promise<void> {
+  const res = await fetch(`/api/collections/${collectionId}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  if (res.status === 404) {
+    throw new Error("Colecao nao encontrada.");
+  }
+
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(detail);
+  }
+}
