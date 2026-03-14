@@ -5,33 +5,33 @@
 See: .planning/PROJECT.md (updated 2026-03-14)
 
 **Core value:** Usuarios de negocio encontram informacoes especificas em grandes volumes de documentos variados em segundos, com trechos relevantes destacados e respostas contextuais via AI.
-**Current focus:** Phase 1 - Foundation
+**Current focus:** Phase 2 - Documents & Search
 
 ## Current Position
 
-Phase: 1 of 4 (Foundation)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-03-14 - Completed 01-01-PLAN.md (Docker Compose + backend + frontend skeletons)
+Phase: 1 of 4 (Foundation) — COMPLETE
+Plan: 2 of 2 in phase 1
+Status: Phase complete
+Last activity: 2026-03-14 - Completed 01-02-PLAN.md (JWT auth — login/me/logout endpoints + frontend auth context)
 
-Progress: [█░░░░░░░░░] 10% (1/~8 total plans estimated)
+Progress: [██░░░░░░░░] 25% (2/~8 total plans estimated)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: 16 min
-- Total execution time: 16 min
+- Total plans completed: 2
+- Average duration: 12 min
+- Total execution time: 24 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 1/2 | 16 min | 16 min |
+| 01-foundation | 2/2 COMPLETE | 24 min | 12 min |
 
 **Recent Trend:**
-- Last 5 plans: 16 min
-- Trend: baseline established
+- Last 5 plans: 16 min, 8 min
+- Trend: improving
 
 *Updated after each plan completion*
 
@@ -51,17 +51,21 @@ Recent decisions affecting current work:
 - [01-01]: Next.js output: standalone para otimizacao Docker
 - [01-01]: OPENRAG_BACKEND_HOST NAO no env block do next.config.ts — lido em runtime pelo route handler
 - [01-01]: Fail-fast em settings.py: SESSION_SECRET, OPENSEARCH_PASSWORD, ADMIN_PASSWORD obrigatorios
+- [01-02]: httpOnly cookie (auth_token, 7-day) para JWT — sobrevive page refresh sem JS storage
+- [01-02]: In-memory user store com seed no startup — sem DB para Phase 1
+- [01-02]: Proxy Next.js prepend api/ prefix: /api/[...path] recebe path sem "api/", backend espera /api/*
+- [01-02]: pwdlib PasswordHash.recommended() seleciona Argon2 automaticamente
 
 ### Pending Todos
 
-- Implement authentication (Plan 02): JWT sessions, login/logout, admin user creation
+None — Phase 1 complete. Ready to start Phase 2 (Documents & Search).
 
 ### Blockers/Concerns
 
-None.
+- In-memory user store resets on backend restart. Acceptable for Phase 1 single-admin. Phase 2+ will need DB-backed user store if multi-user required.
 
 ## Session Continuity
 
-Last session: 2026-03-14T13:53:52Z
-Stopped at: Completed 01-01-PLAN.md — Docker Compose + FastAPI backend + Next.js frontend all running healthy
+Last session: 2026-03-14T14:06:09Z
+Stopped at: Completed 01-02-PLAN.md — JWT auth end-to-end working via Docker Compose
 Resume file: None
