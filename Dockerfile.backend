@@ -56,6 +56,9 @@ WORKDIR /app
 # Copy built app with correct ownership
 COPY --chown=openrag:openrag --from=builder /app /app
 
+# Create data directory for persistent config (volume mount point)
+RUN mkdir -p /app/data && chown openrag:openrag /app/data
+
 ENV VIRTUAL_ENV=/app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
 
