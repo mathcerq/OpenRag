@@ -143,6 +143,7 @@ export interface DocumentInfo {
   collection: string | null;
   indexed_time: string;
   chunk_count: number;
+  image_count: number;
 }
 
 export interface CollectionInfo {
@@ -316,6 +317,36 @@ export async function deleteCollection(collectionId: string): Promise<void> {
 }
 
 // ------------------------------------------------------------------
+// Images
+// ------------------------------------------------------------------
+
+export interface DocumentImage {
+  page: number | null;
+  text: string;
+  image_path: string;
+  filename: string;
+  indexed_time: string;
+}
+
+export async function getDocumentImages(
+  documentId: string
+): Promise<DocumentImage[]> {
+  const res = await fetch(`/api/images/${documentId}`, {
+    credentials: "include",
+  });
+  if (res.status === 404) return [];
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+// ------------------------------------------------------------------
 // Search & AI (Phase 4)
 // ------------------------------------------------------------------
 
@@ -328,6 +359,8 @@ export interface SearchResult {
   collection: string | null;
   indexed_time: string;
   score: number;
+  chunk_type?: string;
+  image_path?: string;
 }
 
 export interface SearchRequest {

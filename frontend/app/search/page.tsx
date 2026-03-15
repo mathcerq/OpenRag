@@ -304,11 +304,23 @@ export default function SearchPage() {
                           <span className="text-xs text-gray-500">
                             p. {result.page}
                           </span>
+                          {result.chunk_type === "image" && (
+                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                              IMG
+                            </span>
+                          )}
                         </div>
                         <span className="rounded-full bg-blue-100 px-2 text-xs font-medium text-blue-700">
                           {Math.round(result.score * 100)}%
                         </span>
                       </div>
+                      {result.chunk_type === "image" && result.image_path && (
+                        <img
+                          src={`/api/images/${result.document_id}/${result.image_path.split("/").pop()}`}
+                          alt={result.text?.slice(0, 80) || "Imagem"}
+                          className="mb-2 max-h-32 rounded border border-gray-200 object-contain"
+                        />
+                      )}
                       <div className="text-sm text-gray-700">
                         <Highlighter
                           searchWords={query.split(/\s+/)}
@@ -364,6 +376,13 @@ export default function SearchPage() {
                           </svg>
                         </button>
                       </div>
+                      {selectedResult.chunk_type === "image" && selectedResult.image_path && (
+                        <img
+                          src={`/api/images/${selectedResult.document_id}/${selectedResult.image_path.split("/").pop()}`}
+                          alt={selectedResult.text?.slice(0, 80) || "Imagem"}
+                          className="mb-4 w-full rounded border border-gray-200 object-contain"
+                        />
+                      )}
                       <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
                         {selectedResult.text}
                       </div>

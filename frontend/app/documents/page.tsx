@@ -10,9 +10,11 @@ import {
   moveDocument,
   listCollections,
   getDocumentChunks,
+  getDocumentImages,
   DocumentInfo,
   CollectionInfo,
   DocumentChunk,
+  DocumentImage,
 } from "@/lib/api";
 
 export default function DocumentsPage() {
@@ -32,8 +34,10 @@ export default function DocumentsPage() {
   // Preview state
   const [selectedDoc, setSelectedDoc] = useState<DocumentInfo | null>(null);
   const [chunks, setChunks] = useState<DocumentChunk[]>([]);
+  const [images, setImages] = useState<DocumentImage[]>([]);
   const [loadingChunks, setLoadingChunks] = useState(false);
   const [selectedChunkIdx, setSelectedChunkIdx] = useState(0);
+  const [previewTab, setPreviewTab] = useState<"text" | "images">("text");
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -68,16 +72,23 @@ export default function DocumentsPage() {
     if (selectedDoc?.document_id === doc.document_id) {
       setSelectedDoc(null);
       setChunks([]);
+      setImages([]);
       return;
     }
     setSelectedDoc(doc);
     setSelectedChunkIdx(0);
+    setPreviewTab("text");
     setLoadingChunks(true);
     try {
-      const c = await getDocumentChunks(doc.document_id);
+      const [c, imgs] = await Promise.all([
+        getDocumentChunks(doc.document_id),
+        getDocumentImages(doc.document_id),
+      ]);
       setChunks(c);
+      setImages(imgs);
     } catch {
       setChunks([]);
+      setImages([]);
     } finally {
       setLoadingChunks(false);
     }
@@ -273,6 +284,11 @@ export default function DocumentsPage() {
                         </h3>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                           <span>{doc.chunk_count} chunks</span>
+                          {doc.image_count > 0 && (
+                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-700">
+                              {doc.image_count} img
+                            </span>
+                          )}
                           <span>{formatDate(doc.indexed_time)}</span>
                           {doc.collection && (
                             <span className="rounded bg-purple-100 px-1.5 py-0.5 text-purple-700">
@@ -307,7 +323,7 @@ export default function DocumentsPage() {
                         </div>
                       </div>
                       <button
-                        onClick={(e) => { e.stopPropagation(); setSelectedDoc(null); setChunks([]); }}
+                        onClick={(e) => { e.stopPropagation(); setSelectedDoc(null); setChunks([]); setImages([]); }}
                         className="ml-2 text-gray-400 hover:text-gray-600"
                       >
                         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -342,41 +358,100 @@ export default function DocumentsPage() {
                     </div>
                   </div>
 
-                  {/* Chunk navigation */}
-                  {chunks.length > 1 && (
-                    <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-2">
-                      <button
-                        onClick={() => setSelectedChunkIdx(Math.max(0, selectedChunkIdx - 1))}
-                        disabled={selectedChunkIdx === 0}
-                        className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
-                      >
-                        &larr; Anterior
-                      </button>
-                      <span className="text-xs text-gray-500">
-                        Pagina {chunks[selectedChunkIdx]?.page ?? "?"} ({selectedChunkIdx + 1} de {chunks.length})
-                      </span>
-                      <button
-                        onClick={() => setSelectedChunkIdx(Math.min(chunks.length - 1, selectedChunkIdx + 1))}
-                        disabled={selectedChunkIdx >= chunks.length - 1}
-                        className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
-                      >
-                        Proximo &rarr;
-                      </button>
-                    </div>
+                  {/* Preview tabs */}
+                  <div className="flex border-b border-gray-200">
+                    <button
+                      onClick={() => setPreviewTab("text")}
+                      className={`px-5 py-2 text-sm font-medium transition ${
+                        previewTab === "text"
+                          ? "border-b-2 border-blue-600 text-blue-600"
+                          : "text-gray-500 hover:text-gray-700"
+                      }`}
+                    >
+                      Texto ({chunks.length})
+                    </button>
+                    <button
+                      onClick={() => setPreviewTab("images")}
+                      className={`px-5 py-2 text-sm font-medium transition ${
+                        previewTab === "images"
+                          ? "border-b-2 border-blue-600 text-blue-600"
+                          : "text-gray-500 hover:text-gray-700"
+                      }`}
+                    >
+                      Imagens ({images.length})
+                    </button>
+                  </div>
+
+                  {/* Text tab */}
+                  {previewTab === "text" && (
+                    <>
+                      {/* Chunk navigation */}
+                      {chunks.length > 1 && (
+                        <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-2">
+                          <button
+                            onClick={() => setSelectedChunkIdx(Math.max(0, selectedChunkIdx - 1))}
+                            disabled={selectedChunkIdx === 0}
+                            className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+                          >
+                            &larr; Anterior
+                          </button>
+                          <span className="text-xs text-gray-500">
+                            Pagina {chunks[selectedChunkIdx]?.page ?? "?"} ({selectedChunkIdx + 1} de {chunks.length})
+                          </span>
+                          <button
+                            onClick={() => setSelectedChunkIdx(Math.min(chunks.length - 1, selectedChunkIdx + 1))}
+                            disabled={selectedChunkIdx >= chunks.length - 1}
+                            className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+                          >
+                            Proximo &rarr;
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Chunk content */}
+                      <div className="max-h-[60vh] overflow-y-auto p-5">
+                        {loadingChunks ? (
+                          <p className="text-sm text-gray-400">Carregando conteudo...</p>
+                        ) : chunks.length === 0 ? (
+                          <p className="text-sm text-gray-400">Nenhum conteudo encontrado.</p>
+                        ) : (
+                          <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
+                            {chunks[selectedChunkIdx]?.text}
+                          </div>
+                        )}
+                      </div>
+                    </>
                   )}
 
-                  {/* Chunk content */}
-                  <div className="max-h-[60vh] overflow-y-auto p-5">
-                    {loadingChunks ? (
-                      <p className="text-sm text-gray-400">Carregando conteudo...</p>
-                    ) : chunks.length === 0 ? (
-                      <p className="text-sm text-gray-400">Nenhum conteudo encontrado.</p>
-                    ) : (
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
-                        {chunks[selectedChunkIdx]?.text}
-                      </div>
-                    )}
-                  </div>
+                  {/* Images tab */}
+                  {previewTab === "images" && (
+                    <div className="max-h-[60vh] overflow-y-auto p-5">
+                      {loadingChunks ? (
+                        <p className="text-sm text-gray-400">Carregando...</p>
+                      ) : images.length === 0 ? (
+                        <p className="text-sm text-gray-400">Nenhuma imagem extraida deste documento.</p>
+                      ) : (
+                        <div className="space-y-4">
+                          {images.map((img, idx) => (
+                            <div key={idx} className="rounded-lg border border-gray-200 overflow-hidden">
+                              <img
+                                src={`/api/images/${selectedDoc.document_id}/${img.image_path.split("/").pop()}`}
+                                alt={img.text || `Imagem ${idx + 1}`}
+                                className="w-full object-contain bg-gray-50"
+                                style={{ maxHeight: "400px" }}
+                              />
+                              <div className="p-3 border-t border-gray-100">
+                                <p className="text-xs text-gray-500 mb-1">
+                                  Pagina {img.page ?? "?"}
+                                </p>
+                                <p className="text-sm text-gray-700">{img.text}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

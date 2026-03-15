@@ -63,6 +63,8 @@ class SearchService:
                 "text",
                 "collection",
                 "indexed_time",
+                "chunk_type",
+                "image_path",
             ],
         }
         result = await self.opensearch.search(index=INDEX_NAME, body=body)

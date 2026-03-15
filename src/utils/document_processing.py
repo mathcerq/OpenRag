@@ -58,11 +58,26 @@ def extract_relevant(doc_dict: dict) -> dict:
             }
         )
 
+    # 3) Pictures — extract embedded images with base64 data
+    pictures = []
+    for p_idx, pic in enumerate(doc_dict.get("pictures", [])):
+        prov = pic.get("prov", [])
+        page_no = prov[0].get("page_no") if prov else None
+        image_data = pic.get("image", {})
+        uri = image_data.get("uri", "")
+        if uri and uri.startswith("data:image/"):
+            pictures.append({
+                "index": p_idx,
+                "page": page_no,
+                "uri": uri,
+            })
+
     return {
         "id": origin.get("binary_hash"),
         "filename": origin.get("filename"),
         "mimetype": origin.get("mimetype"),
         "chunks": chunks,
+        "pictures": pictures,
     }
 
 

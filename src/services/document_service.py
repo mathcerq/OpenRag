@@ -1,7 +1,10 @@
 """Core document processing pipeline: hash -> dedup -> docling -> embed -> index."""
 
+import base64
+import os
 import structlog
 from datetime import datetime, timezone
+from pathlib import Path
 
 from config.settings import INDEX_NAME, EMBED_MODEL
 from utils.hash_utils import hash_id
@@ -15,6 +18,8 @@ from utils.document_processing import (
 )
 
 logger = structlog.get_logger()
+
+IMAGES_DIR = Path(os.getenv("IMAGES_DIR", "/app/data/images"))
 
 
 class DocumentService:
@@ -117,11 +122,160 @@ class DocumentService:
             indexed_count += 1
 
         log.info("Document indexed", chunks_indexed=indexed_count)
+
+        # Step 7: Extract and process images
+        pictures = slim_doc.get("pictures", [])
+        images_saved = 0
+        if pictures:
+            images_saved = await self._process_images(
+                pictures=pictures,
+                document_id=file_hash,
+                filename=original_filename,
+                mimetype=slim_doc.get("mimetype", "application/octet-stream"),
+                owner=owner_user_id,
+                base_chunk_index=indexed_count,
+                log=log,
+            )
+
+        total_indexed = indexed_count + images_saved
+        log.info("Document fully indexed", text_chunks=indexed_count, images=images_saved)
         return {
             "status": "indexed",
             "document_id": file_hash,
-            "chunks": indexed_count,
+            "chunks": total_indexed,
+            "images": images_saved,
         }
+
+    # ------------------------------------------------------------------
+    # Image extraction and processing
+    # ------------------------------------------------------------------
+
+    async def _process_images(
+        self,
+        pictures: list[dict],
+        document_id: str,
+        filename: str,
+        mimetype: str,
+        owner: str,
+        base_chunk_index: int,
+        log,
+    ) -> int:
+        """Save extracted images, describe with vision, embed, and index."""
+        # Create image directory
+        img_dir = IMAGES_DIR / document_id
+        img_dir.mkdir(parents=True, exist_ok=True)
+
+        saved = 0
+        for pic in pictures:
+            uri = pic.get("uri", "")
+            if not uri.startswith("data:image/"):
+                continue
+
+            # Parse data URI: data:image/png;base64,iVBOR...
+            try:
+                header, b64_data = uri.split(",", 1)
+                img_format = header.split("/")[1].split(";")[0]  # png, jpeg, etc.
+                img_bytes = base64.b64decode(b64_data)
+            except Exception as e:
+                log.warning("Failed to decode image", index=pic["index"], error=str(e))
+                continue
+
+            # Save image file
+            img_filename = f"img_{pic['index']}.{img_format}"
+            img_path = img_dir / img_filename
+            img_path.write_bytes(img_bytes)
+
+            # Describe image using vision model
+            description = await self._describe_image(uri, log)
+
+            # Embed the description
+            if description:
+                resp = await self.openai.embeddings.create(
+                    model=EMBED_MODEL, input=[description]
+                )
+                embedding = resp.data[0].embedding
+            else:
+                description = f"Imagem extraida da pagina {pic.get('page', '?')} de {filename}"
+                resp = await self.openai.embeddings.create(
+                    model=EMBED_MODEL, input=[description]
+                )
+                embedding = resp.data[0].embedding
+
+            # Index image chunk
+            chunk_idx = base_chunk_index + saved
+            chunk_doc = {
+                "document_id": document_id,
+                "filename": filename,
+                "mimetype": mimetype,
+                "page": pic.get("page"),
+                "text": description,
+                "chunk_type": "image",
+                "image_path": f"{document_id}/{img_filename}",
+                "chunk_embedding": embedding,
+                "embedding_model": EMBED_MODEL,
+                "indexed_time": datetime.now(timezone.utc).isoformat(),
+                "owner": owner,
+            }
+            await self.opensearch.index(
+                index=INDEX_NAME,
+                id=f"{document_id}_{chunk_idx}",
+                body=chunk_doc,
+            )
+            saved += 1
+            log.info("Image indexed", index=pic["index"], page=pic.get("page"), description_len=len(description))
+
+        return saved
+
+    async def _describe_image(self, data_uri: str, log) -> str:
+        """Use GPT-4o vision to describe an image. Returns empty string on failure."""
+        try:
+            response = await self.openai.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Descreva esta imagem em detalhes em portugues. "
+                                        "Inclua o tipo de imagem (grafico, mapa, diagrama, foto, tabela, logo, etc), "
+                                        "os elementos visuais principais, e qualquer texto visivel. "
+                                        "Seja conciso mas informativo.",
+                            },
+                            {
+                                "type": "image_url",
+                                "image_url": {"url": data_uri},
+                            },
+                        ],
+                    }
+                ],
+                max_tokens=500,
+            )
+            return response.choices[0].message.content or ""
+        except Exception as e:
+            log.warning("Vision description failed", error=str(e))
+            return ""
+
+    async def get_document_images(self, owner: str, document_id: str) -> list[dict]:
+        """Return all image chunks for a document."""
+        result = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={
+                "size": 100,
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                            {"term": {"chunk_type": "image"}},
+                        ]
+                    }
+                },
+                "sort": [{"page": "asc"}],
+                "_source": ["page", "text", "image_path", "filename", "indexed_time"],
+            },
+        )
+        return [hit["_source"] for hit in result["hits"]["hits"]]
 
     # ------------------------------------------------------------------
     # Document management (Phase 3)
@@ -175,7 +329,10 @@ class DocumentService:
                                         "indexed_time",
                                     ],
                                 }
-                            }
+                            },
+                            "image_count": {
+                                "filter": {"term": {"chunk_type": "image"}}
+                            },
                         },
                     }
                 },
@@ -185,6 +342,7 @@ class DocumentService:
         documents = []
         for bucket in result["aggregations"]["documents"]["buckets"]:
             hit = bucket["doc_info"]["hits"]["hits"][0]["_source"]
+            image_count = bucket.get("image_count", {}).get("doc_count", 0)
             documents.append(
                 {
                     "document_id": bucket["key"],
@@ -193,6 +351,7 @@ class DocumentService:
                     "collection": hit.get("collection"),
                     "indexed_time": hit.get("indexed_time", ""),
                     "chunk_count": bucket["doc_count"],
+                    "image_count": image_count,
                 }
             )
 
@@ -234,6 +393,14 @@ class DocumentService:
         )
 
         deleted = result.get("deleted", 0)
+
+        # Clean up image files
+        img_dir = IMAGES_DIR / document_id
+        if img_dir.exists():
+            import shutil
+            shutil.rmtree(img_dir, ignore_errors=True)
+            logger.info("Image files deleted", document_id=document_id)
+
         logger.info(
             "Document deleted",
             document_id=document_id,

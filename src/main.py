@@ -8,6 +8,7 @@ from api.ask import router as ask_router
 from api.auth import router as auth_router
 from api.collections import router as collections_router
 from api.documents import router as documents_router
+from api.images import router as images_router
 from api.search import router as search_router
 from api.settings import router as settings_router
 from api.stats import router as stats_router
@@ -37,6 +38,7 @@ app.include_router(ask_router)
 app.include_router(auth_router)
 app.include_router(collections_router)
 app.include_router(documents_router)
+app.include_router(images_router)
 app.include_router(search_router)
 app.include_router(settings_router)
 app.include_router(stats_router)
@@ -52,12 +54,18 @@ async def startup_event():
     await init_index(opensearch_client, INDEX_NAME)
     logger.info("OpenSearch index initialized", index=INDEX_NAME)
 
-    # Ensure collection keyword field exists (idempotent — safe for existing indexes)
+    # Ensure extra field mappings exist (idempotent — safe for existing indexes)
     await opensearch_client.indices.put_mapping(
         index=INDEX_NAME,
-        body={"properties": {"collection": {"type": "keyword"}}},
+        body={
+            "properties": {
+                "collection": {"type": "keyword"},
+                "chunk_type": {"type": "keyword"},
+                "image_path": {"type": "keyword"},
+            }
+        },
     )
-    logger.info("Collection field mapping ensured", index=INDEX_NAME)
+    logger.info("Field mappings ensured", index=INDEX_NAME)
 
     logger.info("OpenRAG backend started")
 
