@@ -63,7 +63,7 @@ def extract_relevant(doc_dict: dict) -> dict:
     for p_idx, pic in enumerate(doc_dict.get("pictures", [])):
         prov = pic.get("prov", [])
         page_no = prov[0].get("page_no") if prov else None
-        image_data = pic.get("image", {})
+        image_data = pic.get("image") or {}
         uri = image_data.get("uri", "")
         if uri and uri.startswith("data:image/"):
             pictures.append({
