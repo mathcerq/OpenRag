@@ -8,7 +8,9 @@ import {
   listCollections,
   createCollection,
   deleteCollection,
+  listDocuments,
   CollectionInfo,
+  DocumentInfo,
 } from "@/lib/api";
 
 export default function CollectionsPage() {
@@ -21,6 +23,8 @@ export default function CollectionsPage() {
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<CollectionInfo | null>(null);
+  const [documents, setDocuments] = useState<DocumentInfo[]>([]);
+  const [expandedColl, setExpandedColl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -32,8 +36,9 @@ export default function CollectionsPage() {
     try {
       setLoading(true);
       setError(null);
-      const colls = await listCollections();
+      const [colls, docs] = await Promise.all([listCollections(), listDocuments()]);
       setCollections(colls);
+      setDocuments(docs);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Erro ao carregar colecoes"
@@ -162,27 +167,104 @@ export default function CollectionsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {collections.map((coll) => (
-            <div
-              key={coll.collection_id}
-              className="flex flex-col rounded-2xl border border-border bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <h3 className="text-base font-semibold text-foreground">
-                {coll.name}
-              </h3>
-              <p className="mt-1 text-xs text-muted">
-                Criada em {formatDate(coll.created_at)}
-              </p>
-              <div className="mt-4 flex justify-end">
-                <button
-                  onClick={() => handleDelete(coll)}
-                  className="text-sm font-medium text-rose-600 hover:text-rose-800"
-                >
-                  Excluir
-                </button>
+          {collections.map((coll) => {
+            const collDocs = documents.filter(
+              (d) => d.collection === coll.collection_id
+            );
+            const isExpanded = expandedColl === coll.collection_id;
+            return (
+              <div
+                key={coll.collection_id}
+                className="flex flex-col rounded-2xl border border-border bg-white shadow-soft transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <div className="p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-semibold text-foreground">
+                        {coll.name}
+                      </h3>
+                      <p className="mt-1 text-xs text-muted">
+                        Criada em {formatDate(coll.created_at)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700">
+                      {collDocs.length} {collDocs.length === 1 ? "arquivo" : "arquivos"}
+                    </span>
+                  </div>
+
+                  {/* Expand/collapse toggle */}
+                  {collDocs.length > 0 && (
+                    <button
+                      onClick={() =>
+                        setExpandedColl(isExpanded ? null : coll.collection_id)
+                      }
+                      className="mt-3 flex items-center gap-1 text-xs font-medium text-spark hover:text-sky-600"
+                    >
+                      <svg
+                        className={`h-3.5 w-3.5 transition ${isExpanded ? "rotate-90" : ""}`}
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                      </svg>
+                      {isExpanded ? "Ocultar arquivos" : "Ver arquivos"}
+                    </button>
+                  )}
+                </div>
+
+                {/* Expanded file list */}
+                {isExpanded && collDocs.length > 0 && (
+                  <div className="border-t border-border px-5 py-3">
+                    <ul className="space-y-1.5">
+                      {collDocs.map((doc) => (
+                        <li
+                          key={doc.document_id}
+                          className="flex items-center gap-2 text-sm"
+                        >
+                          <svg
+                            className="h-3.5 w-3.5 shrink-0 text-muted"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={1.5}
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+                            />
+                          </svg>
+                          <span
+                            className="flex-1 truncate text-foreground/80"
+                            title={doc.filename}
+                          >
+                            {doc.filename}
+                          </span>
+                          <span className="shrink-0 text-[10px] text-muted">
+                            {doc.chunk_count} chunks
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="mt-auto border-t border-border px-5 py-3">
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => handleDelete(coll)}
+                      className="text-sm font-medium text-rose-600 hover:text-rose-800"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
