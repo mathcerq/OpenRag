@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3730a3"/>
+      <stop offset="100%" stop-color="#1e40af"/>
+    </linearGradient>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="240" fill="url(#g)"/>
+  <!-- Circuit lines -->
+  <g stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none">
+    <!-- Top -->
+    <line x1="256" y1="80" x2="256" y2="16"/>
+    <line x1="180" y1="100" x2="130" y2="50"/>
+    <line x1="332" y1="100" x2="382" y2="50"/>
+    <!-- Bottom -->
+    <line x1="256" y1="432" x2="256" y2="496"/>
+    <line x1="180" y1="412" x2="130" y2="462"/>
+    <line x1="332" y1="412" x2="382" y2="462"/>
+    <!-- Left -->
+    <line x1="80" y1="256" x2="16" y2="256"/>
+    <line x1="100" y1="180" x2="50" y2="130"/>
+    <line x1="100" y1="332" x2="50" y2="382"/>
+    <!-- Right -->
+    <line x1="432" y1="256" x2="496" y2="256"/>
+    <line x1="412" y1="180" x2="462" y2="130"/>
+    <line x1="412" y1="332" x2="462" y2="382"/>
+  </g>
+  <!-- Circuit dots -->
+  <g fill="#fff">
+    <circle cx="256" cy="16" r="14"/>
+    <circle cx="130" cy="50" r="12"/>
+    <circle cx="382" cy="50" r="12"/>
+    <circle cx="256" cy="496" r="14"/>
+    <circle cx="130" cy="462" r="12"/>
+    <circle cx="382" cy="462" r="12"/>
+    <circle cx="16" cy="256" r="14"/>
+    <circle cx="50" cy="130" r="12"/>
+    <circle cx="50" cy="382" r="12"/>
+    <circle cx="496" cy="256" r="14"/>
+    <circle cx="462" cy="130" r="12"/>
+    <circle cx="462" cy="382" r="12"/>
+  </g>
+  <!-- Inner circle -->
+  <circle cx="256" cy="256" r="120" fill="#fff" fill-opacity="0.15" stroke="#fff" stroke-width="6"/>
+  <!-- RAG text -->
+  <text x="256" y="275" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="100" fill="#fff" letter-spacing="8">RAG</text>
+</svg>
