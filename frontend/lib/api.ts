@@ -321,6 +321,95 @@ export async function searchDocuments(
   return res.json();
 }
 
+// ------------------------------------------------------------------
+// Settings — LLM Providers & Service Mappings
+// ------------------------------------------------------------------
+
+export interface LLMProvider {
+  provider_id: string;
+  name: string;
+  provider_type: string;
+  api_key: string; // masked
+  default_model: string;
+  created_at: string;
+}
+
+export interface ServiceMappingEntry {
+  service: string;
+  service_label: string;
+  provider: { provider_id: string; name: string; provider_type: string } | null;
+  model: string;
+}
+
+async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, { credentials: "include", ...init });
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+export function listProviders(): Promise<LLMProvider[]> {
+  return apiFetch("/api/settings/providers");
+}
+
+export function createProvider(data: {
+  name: string;
+  provider_type: string;
+  api_key: string;
+  default_model: string;
+}): Promise<LLMProvider> {
+  return apiFetch("/api/settings/providers", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateProvider(
+  providerId: string,
+  data: Partial<{ name: string; provider_type: string; api_key: string; default_model: string }>
+): Promise<LLMProvider> {
+  return apiFetch(`/api/settings/providers/${providerId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export function deleteProvider(providerId: string): Promise<void> {
+  return apiFetch(`/api/settings/providers/${providerId}`, { method: "DELETE" });
+}
+
+export function getMappings(): Promise<ServiceMappingEntry[]> {
+  return apiFetch("/api/settings/mappings");
+}
+
+export function setMapping(data: {
+  service: string;
+  provider_id: string | null;
+  model: string;
+}): Promise<ServiceMappingEntry[]> {
+  return apiFetch("/api/settings/mappings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export function getProviderTypes(): Promise<Record<string, string>> {
+  return apiFetch("/api/settings/provider-types");
+}
+
+// ------------------------------------------------------------------
+// Search & AI (Phase 4)
+// ------------------------------------------------------------------
+
 export async function askQuestion(
   question: string,
   onChunk: (text: string) => void,

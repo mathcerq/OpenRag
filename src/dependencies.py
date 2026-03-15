@@ -42,6 +42,7 @@ _task_service = None
 _document_service = None
 _collection_service = None
 _search_service = None
+_llm_config_service = None
 
 
 def get_opensearch_client() -> AsyncOpenSearch:
@@ -104,6 +105,15 @@ def get_collection_service():
             opensearch_client=get_opensearch_client(),
         )
     return _collection_service
+
+
+def get_llm_config_service():
+    """Return the singleton LLMConfigService instance."""
+    global _llm_config_service
+    if _llm_config_service is None:
+        from services.llm_config_service import LLMConfigService
+        _llm_config_service = LLMConfigService()
+    return _llm_config_service
 
 
 def get_search_service():

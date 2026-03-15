@@ -51,6 +51,9 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - DOCLING_SERVE_URL=http://docling-serve:5001
       - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-100}
+      - LLM_CONFIG_PATH=/app/data/llm_config.json
+    volumes:
+      - openrag-data:/app/data
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     healthcheck:
@@ -81,3 +84,4 @@ services:
 
 volumes:
   opensearch-data:
+  openrag-data:
