@@ -16,6 +16,7 @@ from utils.document_processing import (
     is_text_file,
     is_image_file,
 )
+from dependencies import get_llm_config_service
 
 logger = structlog.get_logger()
 
@@ -236,8 +237,20 @@ class DocumentService:
             b64_for_vision = base64.b64encode(img_bytes).decode("ascii")
             data_uri = f"data:image/{img_format};base64,{b64_for_vision}"
 
-            # Describe image using vision model
-            description = await self._describe_image(data_uri, log)
+            # Classify and describe image using vision model
+            category, description = await self._classify_and_describe_image(data_uri, log)
+            log.info("Image classified", index=pic["index"], category=category)
+
+            # Check if this category is enabled in filters
+            try:
+                config_svc = get_llm_config_service()
+                if not config_svc.is_image_category_enabled(category):
+                    log.info("Image filtered out", index=pic["index"], category=category)
+                    img_path.unlink(missing_ok=True)
+                    continue
+            except Exception:
+                pass  # If config service unavailable, keep all images
+
             if not description:
                 description = f"Imagem extraida da pagina {pic.get('page', '?')} de {filename}"
 
@@ -256,6 +269,7 @@ class DocumentService:
                 "page": pic.get("page"),
                 "text": description,
                 "chunk_type": "image",
+                "image_category": category,
                 "image_path": f"{document_id}/{img_filename}",
                 "chunk_embedding": embedding,
                 "embedding_model": EMBED_MODEL,
@@ -268,15 +282,19 @@ class DocumentService:
                 body=chunk_doc,
             )
             saved += 1
-            log.info("Image indexed", index=pic["index"], page=pic.get("page"), description_len=len(description))
+            log.info("Image indexed", index=pic["index"], page=pic.get("page"), category=category, description_len=len(description))
 
         if pdf_doc:
             pdf_doc.close()
 
         return saved
 
-    async def _describe_image(self, data_uri: str, log) -> str:
-        """Use GPT-4o vision to describe an image. Returns empty string on failure."""
+    async def _classify_and_describe_image(self, data_uri: str, log) -> tuple[str, str]:
+        """Use GPT-4o vision to classify and describe an image.
+
+        Returns (category, description). Category is one of:
+        mapa, foto, grafico, diagrama, tabela, logo, assinatura, carimbo, captura, outro
+        """
         try:
             response = await self.openai.chat.completions.create(
                 model="gpt-4o-mini",
@@ -286,10 +304,15 @@ class DocumentService:
                         "content": [
                             {
                                 "type": "text",
-                                "text": "Descreva esta imagem em detalhes em portugues. "
-                                        "Inclua o tipo de imagem (grafico, mapa, diagrama, foto, tabela, logo, etc), "
-                                        "os elementos visuais principais, e qualquer texto visivel. "
-                                        "Seja conciso mas informativo.",
+                                "text": (
+                                    "Analise esta imagem e responda em EXATAMENTE duas linhas:\n"
+                                    "LINHA 1: Apenas uma palavra com a categoria da imagem. "
+                                    "Use SOMENTE uma destas: mapa, foto, grafico, diagrama, "
+                                    "tabela, logo, assinatura, carimbo, captura, outro\n"
+                                    "LINHA 2: Descricao detalhada em portugues incluindo "
+                                    "os elementos visuais principais e qualquer texto visivel. "
+                                    "Seja conciso mas informativo."
+                                ),
                             },
                             {
                                 "type": "image_url",
@@ -300,10 +323,17 @@ class DocumentService:
                 ],
                 max_tokens=500,
             )
-            return response.choices[0].message.content or ""
+            text = response.choices[0].message.content or ""
+            lines = text.strip().split("\n", 1)
+            category = lines[0].strip().lower().rstrip(".:,")
+            valid_categories = {"mapa", "foto", "grafico", "diagrama", "tabela", "logo", "assinatura", "carimbo", "captura", "outro"}
+            if category not in valid_categories:
+                category = "outro"
+            description = lines[1].strip() if len(lines) > 1 else text
+            return category, description
         except Exception as e:
-            log.warning("Vision description failed", error=str(e))
-            return ""
+            log.warning("Vision classification failed", error=str(e))
+            return "outro", ""
 
     async def get_document_images(self, owner: str, document_id: str) -> list[dict]:
         """Return all image chunks for a document."""

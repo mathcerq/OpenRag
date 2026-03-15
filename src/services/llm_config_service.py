@@ -14,11 +14,25 @@ logger = structlog.get_logger()
 
 CONFIG_PATH = Path(os.getenv("LLM_CONFIG_PATH", "/app/data/llm_config.json"))
 
+IMAGE_CATEGORIES = {
+    "mapa": "Mapas",
+    "foto": "Fotos",
+    "grafico": "Graficos e Charts",
+    "diagrama": "Diagramas",
+    "tabela": "Tabelas",
+    "logo": "Logotipos",
+    "assinatura": "Assinaturas",
+    "carimbo": "Carimbos e Selos",
+    "captura": "Capturas de Tela",
+    "outro": "Outros",
+}
+
 
 class LLMConfigService:
     def __init__(self) -> None:
         self._providers: dict[str, LLMProvider] = {}
         self._mappings: dict[str, ServiceMapping] = {}
+        self._image_filters: dict[str, bool] = {k: True for k in IMAGE_CATEGORIES}
         self._load()
 
     # -- Persistence ----------------------------------------------------------
@@ -35,6 +49,10 @@ class LLMConfigService:
             for m in data.get("mappings", []):
                 mapping = ServiceMapping(**m)
                 self._mappings[mapping.service] = mapping
+            saved_filters = data.get("image_filters", {})
+            for k in IMAGE_CATEGORIES:
+                if k in saved_filters:
+                    self._image_filters[k] = saved_filters[k]
             logger.info("LLM config loaded", providers=len(self._providers), mappings=len(self._mappings))
         except Exception as e:
             logger.error("Failed to load LLM config", error=str(e))
@@ -61,6 +79,7 @@ class LLMConfigService:
                 }
                 for m in self._mappings.values()
             ],
+            "image_filters": self._image_filters,
         }
         CONFIG_PATH.write_text(json.dumps(data, indent=2))
 
@@ -154,3 +173,21 @@ class LLMConfigService:
     @staticmethod
     def service_types() -> dict:
         return SERVICE_TYPES
+
+    # -- Image Filters ----------------------------------------------------------
+
+    def get_image_filters(self) -> list[dict]:
+        return [
+            {"key": k, "label": IMAGE_CATEGORIES[k], "enabled": self._image_filters.get(k, True)}
+            for k in IMAGE_CATEGORIES
+        ]
+
+    def set_image_filters(self, filters: dict[str, bool]) -> list[dict]:
+        for k in IMAGE_CATEGORIES:
+            if k in filters:
+                self._image_filters[k] = filters[k]
+        self._save()
+        return self.get_image_filters()
+
+    def is_image_category_enabled(self, category: str) -> bool:
+        return self._image_filters.get(category, True)

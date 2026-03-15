@@ -501,6 +501,28 @@ export function getProviderTypes(): Promise<Record<string, string>> {
   return apiFetch("/api/settings/provider-types");
 }
 
+// -- Image Filters -----------------------------------------------------------
+
+export interface ImageFilter {
+  key: string;
+  label: string;
+  enabled: boolean;
+}
+
+export function getImageFilters(): Promise<ImageFilter[]> {
+  return apiFetch("/api/settings/image-filters");
+}
+
+export function setImageFilters(
+  filters: Record<string, boolean>
+): Promise<ImageFilter[]> {
+  return apiFetch("/api/settings/image-filters", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filters }),
+  });
+}
+
 // ------------------------------------------------------------------
 // Search & AI (Phase 4)
 // ------------------------------------------------------------------

@@ -30,6 +30,10 @@ class SetMappingRequest(BaseModel):
     model: str = ""
 
 
+class SetImageFiltersRequest(BaseModel):
+    filters: dict[str, bool]
+
+
 # -- Provider endpoints -------------------------------------------------------
 
 @router.get("/providers")
@@ -96,3 +100,17 @@ def get_provider_types(current_user: dict = Depends(get_current_user)):
 def get_service_types(current_user: dict = Depends(get_current_user)):
     svc = get_llm_config_service()
     return svc.service_types()
+
+
+# -- Image filter endpoints ---------------------------------------------------
+
+@router.get("/image-filters")
+def get_image_filters(current_user: dict = Depends(get_current_user)):
+    svc = get_llm_config_service()
+    return svc.get_image_filters()
+
+
+@router.put("/image-filters")
+def set_image_filters(req: SetImageFiltersRequest, current_user: dict = Depends(get_current_user)):
+    svc = get_llm_config_service()
+    return svc.set_image_filters(req.filters)

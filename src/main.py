@@ -62,6 +62,7 @@ async def startup_event():
                 "collection": {"type": "keyword"},
                 "chunk_type": {"type": "keyword"},
                 "image_path": {"type": "keyword"},
+                "image_category": {"type": "keyword"},
             }
         },
     )
