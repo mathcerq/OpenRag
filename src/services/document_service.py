@@ -30,7 +30,7 @@ class DocumentService:
         self.openai = openai_client
         self.docling_http = docling_http_client
 
-    async def process_upload_file(
+    async def process_upload_file(  # noqa: C901
         self,
         original_filename: str,
         tmp_path: str,
@@ -134,6 +134,7 @@ class DocumentService:
                 mimetype=slim_doc.get("mimetype", "application/octet-stream"),
                 owner=owner_user_id,
                 base_chunk_index=indexed_count,
+                pdf_path=tmp_path if not is_text_file(original_filename) else None,
                 log=log,
             )
 
@@ -158,26 +159,72 @@ class DocumentService:
         mimetype: str,
         owner: str,
         base_chunk_index: int,
+        pdf_path: str | None,
         log,
     ) -> int:
-        """Save extracted images, describe with vision, embed, and index."""
-        # Create image directory
+        """Save extracted images, describe with vision, embed, and index.
+
+        Supports two modes:
+        - base64 URI from Docling (image field populated)
+        - bbox cropping from PDF via PyMuPDF (fallback when Docling returns image=None)
+        """
         img_dir = IMAGES_DIR / document_id
         img_dir.mkdir(parents=True, exist_ok=True)
 
+        # Check if we need PDF cropping (any picture without a URI)
+        needs_crop = any(not pic.get("uri") for pic in pictures)
+        pdf_doc = None
+        if needs_crop and pdf_path:
+            try:
+                import pymupdf
+                pdf_doc = pymupdf.open(pdf_path)
+                log.info("PyMuPDF opened for image cropping", pages=len(pdf_doc))
+            except Exception as e:
+                log.warning("Failed to open PDF for cropping", error=str(e))
+
         saved = 0
         for pic in pictures:
-            uri = pic.get("uri", "")
-            if not uri.startswith("data:image/"):
-                continue
+            uri = pic.get("uri")
+            img_bytes = None
+            img_format = "png"
 
-            # Parse data URI: data:image/png;base64,iVBOR...
-            try:
-                header, b64_data = uri.split(",", 1)
-                img_format = header.split("/")[1].split(";")[0]  # png, jpeg, etc.
-                img_bytes = base64.b64decode(b64_data)
-            except Exception as e:
-                log.warning("Failed to decode image", index=pic["index"], error=str(e))
+            if uri and uri.startswith("data:image/"):
+                # Mode 1: Docling embedded base64
+                try:
+                    header, b64_data = uri.split(",", 1)
+                    img_format = header.split("/")[1].split(";")[0]
+                    img_bytes = base64.b64decode(b64_data)
+                except Exception as e:
+                    log.warning("Failed to decode base64 image", index=pic["index"], error=str(e))
+                    continue
+            elif pdf_doc and pic.get("bbox"):
+                # Mode 2: Crop from PDF using bbox
+                try:
+                    bbox = pic["bbox"]
+                    page_no = pic["page"]
+                    page = pdf_doc[page_no - 1]  # 0-indexed
+
+                    # Docling bbox is BOTTOMLEFT origin, PyMuPDF uses TOPLEFT
+                    page_height = page.rect.height
+                    # bbox: l=left, t=top(from bottom), r=right, b=bottom(from bottom)
+                    clip = pymupdf.Rect(
+                        bbox["l"],
+                        page_height - bbox["t"],
+                        bbox["r"],
+                        page_height - bbox["b"],
+                    )
+
+                    # Render at 2x resolution for quality
+                    mat = pymupdf.Matrix(2.0, 2.0)
+                    pix = page.get_pixmap(matrix=mat, clip=clip)
+                    img_bytes = pix.tobytes("png")
+                    img_format = "png"
+                    log.info("Cropped image from PDF", index=pic["index"], page=page_no,
+                             bbox_size=f"{clip.width:.0f}x{clip.height:.0f}")
+                except Exception as e:
+                    log.warning("Failed to crop image from PDF", index=pic["index"], error=str(e))
+                    continue
+            else:
                 continue
 
             # Save image file
@@ -185,21 +232,20 @@ class DocumentService:
             img_path = img_dir / img_filename
             img_path.write_bytes(img_bytes)
 
+            # Build data URI for vision API
+            b64_for_vision = base64.b64encode(img_bytes).decode("ascii")
+            data_uri = f"data:image/{img_format};base64,{b64_for_vision}"
+
             # Describe image using vision model
-            description = await self._describe_image(uri, log)
+            description = await self._describe_image(data_uri, log)
+            if not description:
+                description = f"Imagem extraida da pagina {pic.get('page', '?')} de {filename}"
 
             # Embed the description
-            if description:
-                resp = await self.openai.embeddings.create(
-                    model=EMBED_MODEL, input=[description]
-                )
-                embedding = resp.data[0].embedding
-            else:
-                description = f"Imagem extraida da pagina {pic.get('page', '?')} de {filename}"
-                resp = await self.openai.embeddings.create(
-                    model=EMBED_MODEL, input=[description]
-                )
-                embedding = resp.data[0].embedding
+            resp = await self.openai.embeddings.create(
+                model=EMBED_MODEL, input=[description]
+            )
+            embedding = resp.data[0].embedding
 
             # Index image chunk
             chunk_idx = base_chunk_index + saved
@@ -223,6 +269,9 @@ class DocumentService:
             )
             saved += 1
             log.info("Image indexed", index=pic["index"], page=pic.get("page"), description_len=len(description))
+
+        if pdf_doc:
+            pdf_doc.close()
 
         return saved
 

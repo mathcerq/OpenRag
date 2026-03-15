@@ -58,30 +58,24 @@ def extract_relevant(doc_dict: dict) -> dict:
             }
         )
 
-    # 3) Pictures — extract embedded images with base64 data
+    # 3) Pictures — collect bounding boxes from Docling
     import structlog
     _log = structlog.get_logger()
 
     raw_pictures = doc_dict.get("pictures", [])
     _log.info("Docling pictures field", count=len(raw_pictures))
 
-    # Log first picture's full keys for debugging
-    if raw_pictures:
-        first = raw_pictures[0]
-        _log.info(
-            "First picture structure",
-            top_keys=list(first.keys()),
-            image_val=type(first.get("image")).__name__,
-            has_annotations="annotations" in first,
-            has_data="data" in first,
-            has_uri="uri" in first,
-            raw_sample=str(first)[:500],
-        )
-
     pictures = []
     for p_idx, pic in enumerate(raw_pictures):
         prov = pic.get("prov", [])
-        page_no = prov[0].get("page_no") if prov else None
+        if not prov:
+            continue
+        page_no = prov[0].get("page_no")
+        bbox = prov[0].get("bbox")
+        if page_no is None or bbox is None:
+            continue
+
+        # Check if Docling embedded the image as base64
         image_data = pic.get("image") or {}
         uri = image_data.get("uri", "")
 
@@ -90,6 +84,14 @@ def extract_relevant(doc_dict: dict) -> dict:
                 "index": p_idx,
                 "page": page_no,
                 "uri": uri,
+            })
+        else:
+            # Store bbox for PDF cropping fallback
+            pictures.append({
+                "index": p_idx,
+                "page": page_no,
+                "bbox": bbox,
+                "uri": None,
             })
 
     return {
