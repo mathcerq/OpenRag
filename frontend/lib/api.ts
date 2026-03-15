@@ -442,7 +442,7 @@ export async function askQuestion(
     const text = decoder.decode(value, { stream: true });
     for (const line of text.split("\n")) {
       if (line.startsWith("data: ")) {
-        const data = line.slice(6).trim();
+        const data = line.slice(6);
         if (data && data !== "[DONE]") onChunk(data);
       }
     }
