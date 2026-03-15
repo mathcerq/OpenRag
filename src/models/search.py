@@ -16,7 +16,7 @@ class SearchResult(BaseModel):
     mimetype: str
     page: int
     text: str
-    collection: str | None
+    collection: str | None = None
     indexed_time: str
     score: float
 
