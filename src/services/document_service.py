@@ -54,9 +54,12 @@ class DocumentService:
         log = logger.bind(filename=original_filename, document_id=file_hash)
         log.info("Hash computed", hash=file_hash)
 
-        # Step 2: Dedup
-        exists = await self.opensearch.exists(index=INDEX_NAME, id=file_hash)
-        if exists:
+        # Step 2: Dedup — check if any chunk with this document_id already exists
+        dedup_check = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={"size": 0, "query": {"term": {"document_id": file_hash}}},
+        )
+        if dedup_check["hits"]["total"]["value"] > 0:
             log.info("Document already indexed, skipping")
             return {"status": "unchanged", "document_id": file_hash}
 
@@ -65,7 +68,7 @@ class DocumentService:
             slim_doc = process_text_file(tmp_path)
             log.info("Text file processed without docling", chunks=len(slim_doc["chunks"]))
         else:
-            do_ocr = is_image_file(original_filename)
+            do_ocr = True  # Always enable OCR — handles scanned PDFs and images
             log.info("Sending to docling-serve", do_ocr=do_ocr)
             full_doc = await convert_file(
                 tmp_path, httpx_client=self.docling_http, do_ocr=do_ocr
