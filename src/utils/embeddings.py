@@ -17,8 +17,8 @@ INDEX_BODY = {
                 "type": "knn_vector",
                 "dimension": 1536,
                 "method": {
-                    "name": "disk_ann",
-                    "engine": "jvector",
+                    "name": "hnsw",
+                    "engine": "lucene",
                     "space_type": "l2",
                     "parameters": {"ef_construction": 100, "m": 16},
                 },
