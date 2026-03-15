@@ -36,8 +36,10 @@ class SearchService:
                 date_range["lte"] = date_to
             filters.append({"range": {"indexed_time": date_range}})
 
+        # Fetch extra chunks to ensure enough unique documents after dedup
+        fetch_size = k * 3
         body = {
-            "size": k,
+            "size": fetch_size,
             "query": {
                 "bool": {
                     "must": [
@@ -45,7 +47,7 @@ class SearchService:
                             "knn": {
                                 "chunk_embedding": {
                                     "vector": query_vector,
-                                    "k": k,
+                                    "k": fetch_size,
                                 }
                             }
                         }
@@ -65,5 +67,14 @@ class SearchService:
         }
         result = await self.opensearch.search(index=INDEX_NAME, body=body)
         hits = result["hits"]["hits"]
-        logger.info("search_chunks completed", owner=owner, k=k, hits=len(hits))
-        return [{**hit["_source"], "score": hit["_score"]} for hit in hits]
+
+        # Deduplicate: keep only the highest-scoring chunk per document
+        seen: dict[str, dict] = {}
+        for hit in hits:
+            doc_id = hit["_source"]["document_id"]
+            if doc_id not in seen:
+                seen[doc_id] = {**hit["_source"], "score": hit["_score"]}
+
+        deduped = sorted(seen.values(), key=lambda x: x["score"], reverse=True)[:k]
+        logger.info("search_chunks completed", owner=owner, k=k, hits=len(hits), unique_docs=len(deduped))
+        return deduped
