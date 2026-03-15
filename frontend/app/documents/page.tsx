@@ -25,6 +25,10 @@ export default function DocumentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterCollection, setFilterCollection] = useState("");
+
   // Preview state
   const [selectedDoc, setSelectedDoc] = useState<DocumentInfo | null>(null);
   const [chunks, setChunks] = useState<DocumentChunk[]>([]);
@@ -150,6 +154,16 @@ export default function DocumentsPage() {
 
   if (!isAuthenticated) return null;
 
+  const filteredDocs = documents.filter((doc) => {
+    if (filterCollection === "__none__" && doc.collection) return false;
+    if (filterCollection && filterCollection !== "__none__" && doc.collection !== filterCollection) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      if (!doc.filename.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
   return (
     <main className="min-h-screen bg-gray-50">
       <header className="border-b border-gray-200 bg-white px-6 py-4">
@@ -199,10 +213,55 @@ export default function DocumentsPage() {
             </p>
           </div>
         ) : (
+          <>
+          {/* Search and filter bar */}
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="relative flex-1">
+              <svg className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar por nome do arquivo..."
+                className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+            <select
+              value={filterCollection}
+              onChange={(e) => setFilterCollection(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">Todas as colecoes</option>
+              <option value="__none__">Sem colecao</option>
+              {collections.map((c) => (
+                <option key={c.collection_id} value={c.collection_id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {(searchQuery || filterCollection) && (
+              <button
+                onClick={() => { setSearchQuery(""); setFilterCollection(""); }}
+                className="text-xs text-gray-500 hover:text-gray-700"
+              >
+                Limpar filtros
+              </button>
+            )}
+            <span className="text-xs text-gray-400">
+              {filteredDocs.length} de {documents.length}
+            </span>
+          </div>
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             {/* Document list */}
             <div className="space-y-3 lg:col-span-2">
-              {documents.map((doc) => {
+              {filteredDocs.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
+                  <p className="text-sm text-gray-400">Nenhum documento encontrado com esses filtros.</p>
+                </div>
+              ) : filteredDocs.map((doc) => {
                 const isSelected = selectedDoc?.document_id === doc.document_id;
                 return (
                   <div
@@ -330,6 +389,7 @@ export default function DocumentsPage() {
               )}
             </div>
           </div>
+          </>
         )}
       </div>
     </main>
