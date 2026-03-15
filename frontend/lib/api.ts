@@ -505,10 +505,20 @@ export function getProviderTypes(): Promise<Record<string, string>> {
 // Search & AI (Phase 4)
 // ------------------------------------------------------------------
 
+export interface AskSource {
+  document_id: string;
+  filename: string;
+  page: number | null;
+  chunk_type: string | null;
+  image_path: string | null;
+  text: string;
+}
+
 export async function askQuestion(
   question: string,
   onChunk: (text: string) => void,
-  collection?: string | null
+  collection?: string | null,
+  onSources?: (sources: AskSource[]) => void,
 ): Promise<void> {
   const res = await fetch("/api/ask", {
     method: "POST",
@@ -537,16 +547,25 @@ export async function askQuestion(
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     const parts = buffer.split("\n");
-    // Keep the last (potentially incomplete) part in the buffer
     buffer = parts.pop() || "";
-    for (const line of parts) {
-      if (line.startsWith("data: ")) {
+    for (let i = 0; i < parts.length; i++) {
+      const line = parts[i];
+      if (line.startsWith("event: sources")) {
+        // Next line with "data:" has the sources JSON
+        const nextLine = parts[i + 1];
+        if (nextLine?.startsWith("data: ")) {
+          try {
+            const sources = JSON.parse(nextLine.slice(6));
+            onSources?.(sources);
+          } catch { /* ignore */ }
+          i++; // skip data line
+        }
+      } else if (line.startsWith("data: ")) {
         const data = line.slice(6);
         if (data && data !== "[DONE]") onChunk(data);
       }
     }
   }
-  // Process any remaining buffer
   if (buffer.startsWith("data: ")) {
     const data = buffer.slice(6);
     if (data && data !== "[DONE]") onChunk(data);

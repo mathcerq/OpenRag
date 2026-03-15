@@ -1,3 +1,4 @@
+import json
 import structlog
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
@@ -44,7 +45,23 @@ async def ask_question(
         chunks_used=len(chunks),
     )
 
+    # Build source references for the frontend (includes image paths)
+    sources = []
+    for c in chunks:
+        src = {
+            "document_id": c.get("document_id", ""),
+            "filename": c.get("filename", ""),
+            "page": c.get("page"),
+            "chunk_type": c.get("chunk_type"),
+            "image_path": c.get("image_path"),
+            "text": c.get("text", "")[:200],
+        }
+        sources.append(src)
+
     async def generate():
+        # Send sources as first event
+        yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
+
         stream = await openai_client.chat.completions.create(
             model="gpt-4o-mini",
             stream=True,
