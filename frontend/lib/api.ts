@@ -435,16 +435,25 @@ export async function askQuestion(
 
   const reader = res.body!.getReader();
   const decoder = new TextDecoder();
+  let buffer = "";
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    const text = decoder.decode(value, { stream: true });
-    for (const line of text.split("\n")) {
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n");
+    // Keep the last (potentially incomplete) part in the buffer
+    buffer = parts.pop() || "";
+    for (const line of parts) {
       if (line.startsWith("data: ")) {
         const data = line.slice(6);
         if (data && data !== "[DONE]") onChunk(data);
       }
     }
+  }
+  // Process any remaining buffer
+  if (buffer.startsWith("data: ")) {
+    const data = buffer.slice(6);
+    if (data && data !== "[DONE]") onChunk(data);
   }
 }
