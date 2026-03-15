@@ -42,6 +42,8 @@ async def convert_file(
     form_data = {"to_formats": "json", "do_ocr": str(do_ocr).lower()}
     if extract_images:
         form_data["images_scale"] = "2.0"
+        form_data["image_export_mode"] = "embedded"
+        form_data["include_images"] = "true"
 
     try:
         response = await httpx_client.post(
