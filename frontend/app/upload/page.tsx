@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import { UploadDropzone } from "@/components/upload-dropzone";
 import { TaskStatus } from "@/components/task-status";
+import UploadProgress from "@/components/upload-progress";
 import { UploadResult } from "@/lib/api";
 
-interface SingleResult {
+interface ActiveUpload {
   id: string;
   filename: string;
-  result: UploadResult;
+  isComplete: boolean;
+  isError: boolean;
+  result?: UploadResult;
+  errorMessage?: string;
 }
 
 interface ActiveTask {
@@ -30,34 +34,11 @@ function nextId(): string {
   return String(++_counter);
 }
 
-function ResultStatusBadge({ status }: { status: UploadResult["status"] }) {
-  if (status === "indexed") {
-    return (
-      <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700">
-        Indexado
-      </span>
-    );
-  }
-  if (status === "unchanged") {
-    return (
-      <span className="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-700">
-        Duplicado
-      </span>
-    );
-  }
-  // empty
-  return (
-    <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
-      Sem conteudo
-    </span>
-  );
-}
-
 export default function UploadPage() {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
-  const [singleResults, setSingleResults] = useState<SingleResult[]>([]);
+  const [activeUploads, setActiveUploads] = useState<ActiveUpload[]>([]);
   const [activeTasks, setActiveTasks] = useState<ActiveTask[]>([]);
   const [errors, setErrors] = useState<UploadError[]>([]);
 
@@ -85,15 +66,28 @@ export default function UploadPage() {
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
+  if (!isAuthenticated) return null;
+
+  function handleUploadStart(filename: string) {
+    const id = nextId();
+    setActiveUploads((prev) => [
+      { id, filename, isComplete: false, isError: false },
+      ...prev,
+    ]);
+    return id;
   }
 
   function handleUploadComplete(result: UploadResult, filename: string) {
-    setSingleResults((prev) => [
-      { id: nextId(), filename, result },
-      ...prev,
-    ]);
+    setActiveUploads((prev) => {
+      const idx = prev.findIndex((u) => u.filename === filename && !u.isComplete && !u.isError);
+      if (idx >= 0) {
+        const updated = [...prev];
+        updated[idx] = { ...updated[idx], isComplete: true, result };
+        return updated;
+      }
+      // Fallback: add as complete
+      return [{ id: nextId(), filename, isComplete: true, isError: false, result }, ...prev];
+    });
   }
 
   function handleBatchStarted(taskId: string) {
@@ -101,6 +95,19 @@ export default function UploadPage() {
   }
 
   function handleError(message: string, filename?: string) {
+    // Mark active upload as error if it matches
+    if (filename) {
+      setActiveUploads((prev) => {
+        const idx = prev.findIndex((u) => u.filename === filename && !u.isComplete && !u.isError);
+        if (idx >= 0) {
+          const updated = [...prev];
+          updated[idx] = { ...updated[idx], isError: true, errorMessage: message };
+          return updated;
+        }
+        return prev;
+      });
+    }
+
     setErrors((prev) => [
       {
         id: nextId(),
@@ -117,13 +124,22 @@ export default function UploadPage() {
   }
 
   function handleTaskComplete(taskId: string) {
-    // Keep task visible (for status review), but it stops polling itself
-    // Optionally could remove after a delay — for now keep it shown
     void taskId;
   }
 
-  const hasResults =
-    singleResults.length > 0 || activeTasks.length > 0 || errors.length > 0;
+  function resultMessage(upload: ActiveUpload): string {
+    if (!upload.result) return "";
+    const r = upload.result;
+    if (r.status === "unchanged") return "Documento ja estava indexado (duplicado).";
+    if (r.status === "empty") return "Nenhum conteudo extraido do documento.";
+    const parts = [`${r.chunks ?? 0} trechos indexados`];
+    if ((r as UploadResult & { images?: number }).images) {
+      parts.push(`${(r as UploadResult & { images?: number }).images} imagens extraidas`);
+    }
+    return parts.join(", ") + ".";
+  }
+
+  const hasContent = activeUploads.length > 0 || activeTasks.length > 0 || errors.length > 0;
 
   return (
     <div className="px-6 py-6">
@@ -143,45 +159,43 @@ export default function UploadPage() {
           onUploadComplete={handleUploadComplete}
           onBatchStarted={handleBatchStarted}
           onError={handleError}
+          onUploadStart={handleUploadStart}
         />
 
         {/* Results area */}
-        {hasResults && (
+        {hasContent && (
           <div className="mt-8 space-y-4">
-            {/* Error alerts */}
-            {errors.map((err) => (
+            {/* Error alerts (for non-upload errors) */}
+            {errors.filter((e) => !e.filename).map((err) => (
               <div
                 key={err.id}
                 role="alert"
                 className="flex items-start justify-between rounded-lg border border-red-200 bg-red-50 p-4"
               >
-                <div className="text-sm text-red-700">
-                  {err.filename && (
-                    <span className="font-medium">{err.filename}: </span>
-                  )}
-                  {err.message}
-                </div>
+                <div className="text-sm text-red-700">{err.message}</div>
                 <button
                   onClick={() => dismissError(err.id)}
                   className="ml-4 shrink-0 text-red-400 hover:text-red-600"
                   aria-label="Fechar"
                 >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M6 18L18 6M6 6l12 12"
-                    />
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
               </div>
+            ))}
+
+            {/* Upload progress cards */}
+            {activeUploads.map((upload) => (
+              <UploadProgress
+                key={upload.id}
+                filename={upload.filename}
+                isActive={!upload.isComplete && !upload.isError}
+                isComplete={upload.isComplete}
+                isError={upload.isError}
+                errorMessage={upload.errorMessage}
+                resultMessage={upload.isComplete ? resultMessage(upload) : undefined}
+              />
             ))}
 
             {/* Batch tasks */}
@@ -192,42 +206,6 @@ export default function UploadPage() {
                 onComplete={() => handleTaskComplete(t.taskId)}
               />
             ))}
-
-            {/* Single file results */}
-            {singleResults.length > 0 && (
-              <div className="rounded-lg border border-gray-200 bg-white">
-                <div className="border-b border-gray-100 px-4 py-3">
-                  <h2 className="text-sm font-semibold text-gray-800">
-                    Arquivos processados
-                  </h2>
-                </div>
-                <ul className="divide-y divide-gray-100">
-                  {singleResults.map((r) => (
-                    <li
-                      key={r.id}
-                      className="flex items-center justify-between px-4 py-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className="truncate text-sm font-medium text-gray-700"
-                          title={r.filename}
-                        >
-                          {r.filename}
-                        </p>
-                        <p className="mt-0.5 text-xs text-gray-400">
-                          ID: {r.result.document_id}
-                          {r.result.chunks != null &&
-                            ` — ${r.result.chunks} trecho${r.result.chunks !== 1 ? "s" : ""}`}
-                        </p>
-                      </div>
-                      <div className="ml-4 shrink-0">
-                        <ResultStatusBadge status={r.result.status} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         )}
       </div>

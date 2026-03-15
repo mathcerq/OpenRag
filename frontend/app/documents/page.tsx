@@ -12,6 +12,7 @@ import {
   listCollections,
   getDocumentChunks,
   getDocumentImages,
+  deleteImage,
   DocumentInfo,
   CollectionInfo,
   DocumentChunk,
@@ -40,6 +41,7 @@ export default function DocumentsPage() {
   const [selectedChunkIdx, setSelectedChunkIdx] = useState(0);
   const [previewTab, setPreviewTab] = useState<"text" | "images">("text");
   const [confirmDelete, setConfirmDelete] = useState<DocumentInfo | null>(null);
+  const [confirmDeleteImg, setConfirmDeleteImg] = useState<DocumentImage | null>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -118,6 +120,22 @@ export default function DocumentsPage() {
       await fetchData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao excluir documento");
+    }
+  }
+
+  async function executeDeleteImage() {
+    if (!confirmDeleteImg || !selectedDoc) return;
+    const img = confirmDeleteImg;
+    setConfirmDeleteImg(null);
+    try {
+      setError(null);
+      const imgFilename = img.image_path.split("/").pop()!;
+      await deleteImage(selectedDoc.document_id, imgFilename);
+      setImages((prev) => prev.filter((i) => i.image_path !== img.image_path));
+      setSuccessMsg("Imagem removida com sucesso.");
+      setTimeout(() => setSuccessMsg(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao excluir imagem");
     }
   }
 
@@ -445,10 +463,21 @@ export default function DocumentsPage() {
                                 style={{ maxHeight: "400px" }}
                               />
                               <div className="p-3 border-t border-gray-100">
-                                <p className="text-xs text-gray-500 mb-1">
-                                  Pagina {img.page ?? "?"}
-                                </p>
-                                <p className="text-sm text-gray-700">{img.text}</p>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs text-gray-500 mb-1">
+                                      Pagina {img.page ?? "?"}
+                                    </p>
+                                    <p className="text-sm text-gray-700">{img.text}</p>
+                                  </div>
+                                  <button
+                                    onClick={() => setConfirmDeleteImg(img)}
+                                    className="shrink-0 rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+                                    title="Remover imagem"
+                                  >
+                                    Remover
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           ))}
@@ -473,6 +502,17 @@ export default function DocumentsPage() {
         variant="danger"
         onConfirm={executeDelete}
         onCancel={() => setConfirmDelete(null)}
+      />
+
+      <ConfirmModal
+        open={!!confirmDeleteImg}
+        title="Remover imagem"
+        message="Tem certeza que deseja remover esta imagem? O embedding e descricao serao excluidos."
+        confirmLabel="Remover"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={executeDeleteImage}
+        onCancel={() => setConfirmDeleteImg(null)}
       />
     </div>
   );

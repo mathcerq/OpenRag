@@ -21,6 +21,7 @@ interface UploadDropzoneProps {
   onUploadComplete: (result: UploadResult, filename: string) => void;
   onBatchStarted: (taskId: string, totalFiles: number) => void;
   onError: (error: string, filename?: string) => void;
+  onUploadStart?: (filename: string) => void;
 }
 
 function getFileExtension(filename: string): string {
@@ -53,6 +54,7 @@ export function UploadDropzone({
   onUploadComplete,
   onBatchStarted,
   onError,
+  onUploadStart,
 }: UploadDropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -111,6 +113,7 @@ export function UploadDropzone({
     try {
       if (valid.length === 1) {
         const file = valid[0];
+        onUploadStart?.(file.name);
         const result = await uploadFile(file);
         onUploadComplete(result, file.name);
       } else {

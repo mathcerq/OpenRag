@@ -19,6 +19,7 @@ export interface UploadResult {
   status: "indexed" | "unchanged" | "empty";
   document_id: string;
   chunks?: number;
+  images?: number;
 }
 
 export interface BatchUploadResult {
@@ -326,6 +327,25 @@ export interface DocumentImage {
   image_path: string;
   filename: string;
   indexed_time: string;
+}
+
+export async function deleteImage(
+  documentId: string,
+  filename: string
+): Promise<{ deleted: number }> {
+  const res = await fetch(`/api/images/${documentId}/${filename}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {}
+    throw new Error(detail);
+  }
+  return res.json();
 }
 
 export async function getDocumentImages(
