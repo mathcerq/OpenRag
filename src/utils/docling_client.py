@@ -33,7 +33,7 @@ async def convert_file(
         DoclingUnavailableError: When docling-serve is not reachable.
         httpx.HTTPStatusError: For non-connection HTTP errors.
     """
-    url = f"{DOCLING_SERVE_URL}/v1/convert/file"
+    url = f"{DOCLING_SERVE_URL}/v1alpha/convert/file"
     path = Path(file_path)
     file_bytes = path.read_bytes()
 
