@@ -59,11 +59,34 @@ def get_opensearch_client() -> AsyncOpenSearch:
 
 
 def get_openai_client() -> AsyncOpenAI:
-    """Return a singleton AsyncOpenAI client."""
+    """Return an AsyncOpenAI client using the UI-configured key (embed service) or .env fallback."""
     global _openai_client
+    api_key = _resolve_openai_key()
+    # Recreate client if key changed (e.g., user added key via UI after startup)
+    if _openai_client is not None and api_key and _openai_client.api_key != api_key:
+        _openai_client = AsyncOpenAI(api_key=api_key)
     if _openai_client is None:
-        _openai_client = AsyncOpenAI(api_key=OPENAI_API_KEY or None)
+        _openai_client = AsyncOpenAI(api_key=api_key or "sk-placeholder")
     return _openai_client
+
+
+def _resolve_openai_key() -> str:
+    """Resolve OpenAI API key: prefer UI-configured provider, fallback to .env."""
+    try:
+        svc = get_llm_config_service()
+        # Check embed service mapping first, then chat
+        for service_name in ("embed", "chat", "classify"):
+            provider, _ = svc.get_provider_for_service(service_name)
+            if provider and provider.provider_type == "openai" and provider.api_key:
+                return provider.api_key
+        # Check any openai provider
+        for p_dict in svc.list_providers():
+            provider = svc.get_provider(p_dict["provider_id"])
+            if provider and provider.provider_type == "openai" and provider.api_key:
+                return provider.api_key
+    except Exception:
+        pass
+    return OPENAI_API_KEY
 
 
 def get_docling_http_client() -> httpx.AsyncClient:
@@ -84,7 +107,7 @@ def get_task_service():
 
 
 def get_document_service():
-    """Return the singleton DocumentService instance."""
+    """Return the DocumentService instance (refreshes OpenAI client on each call)."""
     global _document_service
     if _document_service is None:
         from services.document_service import DocumentService
@@ -93,6 +116,8 @@ def get_document_service():
             openai_client=get_openai_client(),
             docling_http_client=get_docling_http_client(),
         )
+    else:
+        _document_service.openai = get_openai_client()
     return _document_service
 
 
@@ -117,7 +142,7 @@ def get_llm_config_service():
 
 
 def get_search_service():
-    """Return the singleton SearchService instance."""
+    """Return the singleton SearchService instance (refreshes OpenAI client on each call)."""
     global _search_service
     if _search_service is None:
         from services.search_service import SearchService
@@ -125,4 +150,6 @@ def get_search_service():
             opensearch_client=get_opensearch_client(),
             openai_client=get_openai_client(),
         )
+    else:
+        _search_service.openai = get_openai_client()
     return _search_service
