@@ -65,23 +65,25 @@ def extract_relevant(doc_dict: dict) -> dict:
     raw_pictures = doc_dict.get("pictures", [])
     _log.info("Docling pictures field", count=len(raw_pictures))
 
+    # Log first picture's full keys for debugging
+    if raw_pictures:
+        first = raw_pictures[0]
+        _log.info(
+            "First picture structure",
+            top_keys=list(first.keys()),
+            image_val=type(first.get("image")).__name__,
+            has_annotations="annotations" in first,
+            has_data="data" in first,
+            has_uri="uri" in first,
+            raw_sample=str(first)[:500],
+        )
+
     pictures = []
     for p_idx, pic in enumerate(raw_pictures):
         prov = pic.get("prov", [])
         page_no = prov[0].get("page_no") if prov else None
         image_data = pic.get("image") or {}
         uri = image_data.get("uri", "")
-
-        # Log what we see for debugging
-        _log.info(
-            "Picture inspection",
-            index=p_idx,
-            page=page_no,
-            has_image_key="image" in pic,
-            image_is_none=pic.get("image") is None,
-            image_keys=list(image_data.keys()) if isinstance(image_data, dict) else "not_dict",
-            uri_prefix=uri[:50] if uri else "empty",
-        )
 
         if uri and uri.startswith("data:image/"):
             pictures.append({
