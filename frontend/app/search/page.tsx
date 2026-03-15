@@ -9,9 +9,11 @@ import {
   searchDocuments,
   askQuestion,
   listCollections,
+  getDocumentImages,
   type SearchResult,
   type CollectionInfo,
   type AskSource,
+  type DocumentImage,
 } from "@/lib/api";
 
 interface LightboxState {
@@ -42,6 +44,8 @@ export default function SearchPage() {
   const [filterDateFrom, setFilterDateFrom] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const [previewImages, setPreviewImages] = useState<DocumentImage[]>([]);
+  const [loadingImages, setLoadingImages] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -56,6 +60,26 @@ export default function SearchPage() {
         .catch(() => {});
     }
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!selectedResult) {
+      setPreviewImages([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingImages(true);
+    getDocumentImages(selectedResult.document_id)
+      .then((imgs) => {
+        if (!cancelled) setPreviewImages(imgs);
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewImages([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingImages(false);
+      });
+    return () => { cancelled = true; };
+  }, [selectedResult?.document_id]);
 
   if (isLoading) {
     return (
@@ -370,6 +394,41 @@ export default function SearchPage() {
                       <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
                         {selectedResult.text}
                       </div>
+
+                      {/* Document image thumbnails */}
+                      {loadingImages && (
+                        <div className="mt-4 text-xs text-muted">Carregando imagens...</div>
+                      )}
+                      {!loadingImages && previewImages.length > 0 && (
+                        <div className="mt-4 border-t border-border pt-4">
+                          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+                            Imagens do documento
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {previewImages.map((img, idx) => (
+                              <div
+                                key={idx}
+                                className="cursor-pointer overflow-hidden rounded-lg border border-border transition hover:border-spark hover:shadow-md"
+                                onClick={() =>
+                                  setLightbox({
+                                    src: `/api/images/${selectedResult.document_id}/${img.image_path.split("/").pop()}`,
+                                    alt: img.text?.slice(0, 80) || "Imagem",
+                                    description: img.text || "",
+                                    page: img.page,
+                                    filename: img.filename,
+                                  })
+                                }
+                              >
+                                <img
+                                  src={`/api/images/${selectedResult.document_id}/${img.image_path.split("/").pop()}`}
+                                  alt={img.text?.slice(0, 60) || "Imagem"}
+                                  className="h-20 w-28 object-cover"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
