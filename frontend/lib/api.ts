@@ -155,6 +155,33 @@ export async function listDocuments(): Promise<DocumentInfo[]> {
   return res.json();
 }
 
+export interface DocumentChunk {
+  page: number;
+  text: string;
+  filename: string;
+  mimetype: string;
+  collection: string | null;
+  indexed_time: string;
+}
+
+export async function getDocumentChunks(
+  documentId: string
+): Promise<DocumentChunk[]> {
+  const res = await fetch(`/api/documents/${documentId}/chunks`, {
+    credentials: "include",
+  });
+  if (res.status === 404) throw new Error("Documento nao encontrado.");
+  if (!res.ok) {
+    let detail = `Erro ${res.status}`;
+    try {
+      const json = await res.json();
+      if (json.detail) detail = json.detail;
+    } catch {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
 export async function deleteDocument(
   documentId: string
 ): Promise<{ document_id: string; deleted_chunks: number }> {

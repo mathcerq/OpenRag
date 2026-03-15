@@ -127,6 +127,29 @@ class DocumentService:
     # Document management (Phase 3)
     # ------------------------------------------------------------------
 
+    async def get_document_chunks(self, owner: str, document_id: str) -> list[dict] | None:
+        """Return all text chunks for a document, sorted by page."""
+        result = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={
+                "size": 200,
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                        ]
+                    }
+                },
+                "sort": [{"page": "asc"}],
+                "_source": ["page", "text", "filename", "mimetype", "collection", "indexed_time"],
+            },
+        )
+        hits = result["hits"]["hits"]
+        if not hits:
+            return None
+        return [hit["_source"] for hit in hits]
+
     async def list_documents(self, owner: str) -> list[dict]:
         """List all documents for a user via terms aggregation on document_id.
 

@@ -9,8 +9,10 @@ import {
   deleteDocument,
   moveDocument,
   listCollections,
+  getDocumentChunks,
   DocumentInfo,
   CollectionInfo,
+  DocumentChunk,
 } from "@/lib/api";
 
 export default function DocumentsPage() {
@@ -22,6 +24,12 @@ export default function DocumentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Preview state
+  const [selectedDoc, setSelectedDoc] = useState<DocumentInfo | null>(null);
+  const [chunks, setChunks] = useState<DocumentChunk[]>([]);
+  const [loadingChunks, setLoadingChunks] = useState(false);
+  const [selectedChunkIdx, setSelectedChunkIdx] = useState(0);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -52,6 +60,25 @@ export default function DocumentsPage() {
     }
   }, [isAuthenticated, fetchData]);
 
+  async function handleSelect(doc: DocumentInfo) {
+    if (selectedDoc?.document_id === doc.document_id) {
+      setSelectedDoc(null);
+      setChunks([]);
+      return;
+    }
+    setSelectedDoc(doc);
+    setSelectedChunkIdx(0);
+    setLoadingChunks(true);
+    try {
+      const c = await getDocumentChunks(doc.document_id);
+      setChunks(c);
+    } catch {
+      setChunks([]);
+    } finally {
+      setLoadingChunks(false);
+    }
+  }
+
   async function handleDelete(doc: DocumentInfo) {
     const confirmed = window.confirm(
       `Tem certeza que deseja excluir '${doc.filename}'? Todos os embeddings serao removidos.`
@@ -62,9 +89,13 @@ export default function DocumentsPage() {
       setError(null);
       const result = await deleteDocument(doc.document_id);
       setSuccessMsg(
-        `Documento '${doc.filename}' excluido com sucesso (${result.deleted_chunks} chunks removidos).`
+        `'${doc.filename}' excluido (${result.deleted_chunks} chunks removidos).`
       );
       setTimeout(() => setSuccessMsg(null), 5000);
+      if (selectedDoc?.document_id === doc.document_id) {
+        setSelectedDoc(null);
+        setChunks([]);
+      }
       await fetchData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao excluir documento");
@@ -82,9 +113,9 @@ export default function DocumentsPage() {
   }
 
   function collectionName(collectionId: string | null): string {
-    if (!collectionId) return "\u2014";
+    if (!collectionId) return "";
     const coll = collections.find((c) => c.collection_id === collectionId);
-    return coll ? coll.name : collectionId;
+    return coll ? coll.name : "";
   }
 
   function formatDate(iso: string): string {
@@ -102,6 +133,13 @@ export default function DocumentsPage() {
     }
   }
 
+  function mimeIcon(mimetype: string) {
+    if (mimetype.includes("pdf")) return "PDF";
+    if (mimetype.includes("image")) return "IMG";
+    if (mimetype.includes("text")) return "TXT";
+    return "DOC";
+  }
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -114,42 +152,38 @@ export default function DocumentsPage() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      {/* Header */}
       <header className="border-b border-gray-200 bg-white px-6 py-4">
-        <div className="mx-auto max-w-5xl">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex items-center justify-between">
+            <div>
+              <Link href="/" className="text-sm text-gray-500 hover:text-gray-700">
+                &larr; Inicio
+              </Link>
+              <h1 className="mt-1 text-xl font-bold text-gray-900">Documentos</h1>
+              <p className="text-sm text-gray-500">
+                {documents.length} documento{documents.length !== 1 ? "s" : ""} ingerido{documents.length !== 1 ? "s" : ""}
+              </p>
+            </div>
             <Link
-              href="/"
-              className="text-sm text-gray-500 hover:text-gray-700"
+              href="/upload"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
-              &larr; Inicio
+              Upload
             </Link>
           </div>
-          <h1 className="mt-2 text-xl font-bold text-gray-900">Documentos</h1>
-          <p className="text-sm text-gray-500">
-            Gerenciar documentos ingeridos
-          </p>
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-6 py-8">
-        {/* Success message */}
+      <div className="mx-auto max-w-6xl px-6 py-6">
         {successMsg && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
             {successMsg}
           </div>
         )}
-
-        {/* Error message */}
         {error && (
           <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <span>{error}</span>
-            <button
-              onClick={() => setError(null)}
-              className="ml-4 text-red-600 hover:text-red-800"
-            >
-              Fechar
-            </button>
+            <button onClick={() => setError(null)} className="ml-4 font-bold text-red-600">&times;</button>
           </div>
         )}
 
@@ -158,79 +192,143 @@ export default function DocumentsPage() {
         ) : documents.length === 0 ? (
           <div className="rounded-xl border border-gray-200 bg-white p-8 text-center">
             <p className="text-gray-500">
-              Nenhum documento encontrado. Faca upload na{" "}
+              Nenhum documento encontrado.{" "}
               <Link href="/upload" className="text-blue-600 hover:underline">
-                pagina de Upload
-              </Link>
-              .
+                Faca upload
+              </Link>.
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <table className="w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Arquivo
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Tipo
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Colecao
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Chunks
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Data
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Acoes
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {documents.map((doc) => (
-                  <tr key={doc.document_id}>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-gray-900">
-                      {doc.filename}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
-                      {doc.mimetype}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm">
-                      <select
-                        value={doc.collection || ""}
-                        onChange={(e) => handleMove(doc, e.target.value)}
-                        className="rounded border border-gray-300 px-2 py-1 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      >
-                        <option value="">Sem colecao</option>
-                        {collections.map((c) => (
-                          <option key={c.collection_id} value={c.collection_id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
-                      {doc.chunk_count}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
-                      {formatDate(doc.indexed_time)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+            {/* Document list */}
+            <div className="space-y-3 lg:col-span-2">
+              {documents.map((doc) => {
+                const isSelected = selectedDoc?.document_id === doc.document_id;
+                return (
+                  <div
+                    key={doc.document_id}
+                    className={`cursor-pointer rounded-xl border bg-white p-4 shadow-sm transition hover:shadow-md ${
+                      isSelected ? "border-blue-500 ring-1 ring-blue-500" : "border-gray-200"
+                    }`}
+                    onClick={() => handleSelect(doc)}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-600">
+                        {mimeIcon(doc.mimetype)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-sm font-semibold text-gray-900" title={doc.filename}>
+                          {doc.filename}
+                        </h3>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                          <span>{doc.chunk_count} chunks</span>
+                          <span>{formatDate(doc.indexed_time)}</span>
+                          {doc.collection && (
+                            <span className="rounded bg-purple-100 px-1.5 py-0.5 text-purple-700">
+                              {collectionName(doc.collection)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Preview panel */}
+            <div className="lg:col-span-3">
+              {!selectedDoc ? (
+                <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white">
+                  <p className="text-sm text-gray-400">Selecione um documento para visualizar</p>
+                </div>
+              ) : (
+                <div className="sticky top-6 rounded-xl border border-gray-200 bg-white shadow-sm">
+                  {/* Document header */}
+                  <div className="border-b border-gray-200 p-5">
+                    <div className="flex items-start justify-between">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-base font-semibold text-gray-900">{selectedDoc.filename}</h2>
+                        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-gray-500">
+                          <span>{selectedDoc.mimetype}</span>
+                          <span>{selectedDoc.chunk_count} chunks</span>
+                          <span>{formatDate(selectedDoc.indexed_time)}</span>
+                        </div>
+                      </div>
                       <button
-                        onClick={() => handleDelete(doc)}
-                        className="rounded px-3 py-1 text-sm font-medium text-red-600 hover:bg-red-50"
+                        onClick={(e) => { e.stopPropagation(); setSelectedDoc(null); setChunks([]); }}
+                        className="ml-2 text-gray-400 hover:text-gray-600"
                       >
-                        Excluir
+                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <label className="text-xs font-medium text-gray-600">Colecao:</label>
+                        <select
+                          value={selectedDoc.collection || ""}
+                          onChange={(e) => handleMove(selectedDoc, e.target.value)}
+                          className="rounded border border-gray-300 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+                        >
+                          <option value="">Sem colecao</option>
+                          {collections.map((c) => (
+                            <option key={c.collection_id} value={c.collection_id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <button
+                        onClick={() => handleDelete(selectedDoc)}
+                        className="rounded-lg border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Excluir documento
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Chunk navigation */}
+                  {chunks.length > 1 && (
+                    <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-2">
+                      <button
+                        onClick={() => setSelectedChunkIdx(Math.max(0, selectedChunkIdx - 1))}
+                        disabled={selectedChunkIdx === 0}
+                        className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+                      >
+                        &larr; Anterior
+                      </button>
+                      <span className="text-xs text-gray-500">
+                        Pagina {chunks[selectedChunkIdx]?.page ?? "?"} ({selectedChunkIdx + 1} de {chunks.length})
+                      </span>
+                      <button
+                        onClick={() => setSelectedChunkIdx(Math.min(chunks.length - 1, selectedChunkIdx + 1))}
+                        disabled={selectedChunkIdx >= chunks.length - 1}
+                        className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+                      >
+                        Proximo &rarr;
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Chunk content */}
+                  <div className="max-h-[60vh] overflow-y-auto p-5">
+                    {loadingChunks ? (
+                      <p className="text-sm text-gray-400">Carregando conteudo...</p>
+                    ) : chunks.length === 0 ? (
+                      <p className="text-sm text-gray-400">Nenhum conteudo encontrado.</p>
+                    ) : (
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
+                        {chunks[selectedChunkIdx]?.text}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

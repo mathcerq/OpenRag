@@ -184,6 +184,21 @@ async def list_documents(
     return documents
 
 
+@router.get("/{document_id}/chunks")
+async def get_document_chunks(
+    document_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Return all text chunks for a specific document (for preview)."""
+    document_service = get_document_service()
+    chunks = await document_service.get_document_chunks(
+        owner=current_user["id"], document_id=document_id
+    )
+    if chunks is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return chunks
+
+
 @router.delete("/{document_id}")
 async def delete_document(
     document_id: str,
