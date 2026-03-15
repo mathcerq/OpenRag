@@ -20,29 +20,29 @@ function StatusBadge({
 }) {
   if (status === "pending") {
     return (
-      <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
         Aguardando
       </span>
     );
   }
   if (status === "running") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-600" />
+      <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-spark" />
         Processando
       </span>
     );
   }
   if (status === "completed") {
     return (
-      <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+      <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
         Concluido
       </span>
     );
   }
   // failed
   return (
-    <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+    <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">
       Erro
     </span>
   );
@@ -88,7 +88,7 @@ export function TaskStatus({ taskId, onComplete }: TaskStatusProps) {
 
   if (fetchError && !task) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
         {fetchError}
       </div>
     );
@@ -96,7 +96,7 @@ export function TaskStatus({ taskId, onComplete }: TaskStatusProps) {
 
   if (!task) {
     return (
-      <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">
+      <div className="rounded-2xl border border-border bg-slate-50 p-4 text-sm text-muted">
         Carregando status...
       </div>
     );
@@ -111,36 +111,36 @@ export function TaskStatus({ taskId, onComplete }: TaskStatusProps) {
   const fileEntries = Object.entries(task.files);
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
+    <div className="rounded-2xl border border-border bg-white p-4 shadow-soft">
       {/* Header */}
       <div className="mb-3">
-        <h3 className="text-sm font-semibold text-gray-800">
+        <h3 className="text-sm font-semibold text-foreground">
           {isDone
             ? "Processamento concluido"
             : `Processando ${task.total_files} arquivo${task.total_files !== 1 ? "s" : ""}...`}
         </h3>
-        <p className="mt-0.5 text-xs text-gray-500">
+        <p className="mt-0.5 text-xs text-muted">
           {task.successful_files} indexado{task.successful_files !== 1 ? "s" : ""}
           {task.failed_files > 0 && `, ${task.failed_files} com erro`}
         </p>
       </div>
 
       {/* Progress bar */}
-      <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-gray-200">
+      <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-slate-200">
         <div
-          className="h-2 rounded-full bg-blue-600 transition-all duration-500"
+          className="h-2 rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-500"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
 
       {/* Per-file list */}
       {fileEntries.length > 0 && (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-slate-100">
           {fileEntries.map(([filename, fileStatus]) => (
             <li key={filename} className="py-2">
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="flex-1 truncate text-sm text-gray-700"
+                  className="flex-1 truncate text-sm text-foreground/80"
                   title={filename}
                 >
                   {truncate(filename, 40)}
@@ -148,7 +148,7 @@ export function TaskStatus({ taskId, onComplete }: TaskStatusProps) {
                 <div className="flex shrink-0 items-center gap-1.5">
                   {fileStatus.status === "completed" &&
                     fileStatus.result?.status === "unchanged" && (
-                      <span className="text-xs font-medium text-yellow-600">
+                      <span className="text-xs font-medium text-amber-600">
                         (duplicado)
                       </span>
                     )}
@@ -156,7 +156,7 @@ export function TaskStatus({ taskId, onComplete }: TaskStatusProps) {
                 </div>
               </div>
               {fileStatus.status === "failed" && fileStatus.error && (
-                <p className="mt-1 text-xs text-red-600">{fileStatus.error}</p>
+                <p className="mt-1 text-xs text-rose-600">{fileStatus.error}</p>
               )}
             </li>
           ))}

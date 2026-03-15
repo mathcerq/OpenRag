@@ -1,7 +1,18 @@
 import type { Metadata } from "next";
+import { Space_Grotesk, Fraunces } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/auth-context";
 import AppShell from "@/components/app-shell";
+
+const bodyFont = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-body",
+});
+
+const headingFont = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-heading",
+});
 
 export const metadata: Metadata = {
   title: "OpenRAG",
@@ -15,7 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body>
+      <body className={`${bodyFont.variable} ${headingFont.variable} font-sans bg-bg text-foreground`}>
         <AuthProvider>
           <AppShell>{children}</AppShell>
         </AuthProvider>

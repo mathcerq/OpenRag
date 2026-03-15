@@ -36,20 +36,20 @@ export default function ImageLightbox({
       />
 
       {/* Content */}
-      <div className="relative mx-4 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+      <div className="relative mx-4 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <div className="min-w-0 flex-1">
             {filename && (
-              <p className="truncate text-sm font-medium text-gray-900">{filename}</p>
+              <p className="truncate text-sm font-medium text-foreground">{filename}</p>
             )}
             {page != null && (
-              <p className="text-xs text-gray-500">Pagina {page}</p>
+              <p className="text-xs text-muted">Pagina {page}</p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="ml-4 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            className="ml-4 rounded-xl p-1.5 text-muted hover:bg-slate-100 hover:text-foreground"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -58,21 +58,21 @@ export default function ImageLightbox({
         </div>
 
         {/* Image */}
-        <div className="flex-1 overflow-auto bg-gray-50 p-4">
+        <div className="flex-1 overflow-auto bg-slate-50 p-4">
           <img
             src={src}
             alt={alt}
-            className="mx-auto max-h-[60vh] rounded-lg object-contain"
+            className="mx-auto max-h-[60vh] rounded-xl object-contain"
           />
         </div>
 
         {/* Description */}
         {description && (
-          <div className="border-t border-gray-200 px-5 py-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500 mb-1">
+          <div className="border-t border-border px-5 py-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted mb-1">
               Descricao (IA)
             </p>
-            <p className="text-sm leading-relaxed text-gray-700">{description}</p>
+            <p className="text-sm leading-relaxed text-foreground/80">{description}</p>
           </div>
         )}
       </div>

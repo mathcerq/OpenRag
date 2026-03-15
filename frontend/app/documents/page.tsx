@@ -180,7 +180,7 @@ export default function DocumentsPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">Carregando...</p>
+        <p className="text-muted">Carregando...</p>
       </div>
     );
   }
@@ -198,300 +198,298 @@ export default function DocumentsPage() {
   });
 
   return (
-    <div className="px-6 py-6">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Documentos</h1>
-            <p className="text-sm text-gray-500">
-              {documents.length} documento{documents.length !== 1 ? "s" : ""} ingerido{documents.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-          <Link
-            href="/upload"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            Upload
-          </Link>
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-5 flex items-center justify-between rounded-2xl border border-border bg-white p-5 shadow-soft">
+        <div>
+          <h1 className="font-heading text-2xl font-semibold text-foreground">Documentos</h1>
+          <p className="mt-1 text-sm text-muted">
+            {documents.length} documento{documents.length !== 1 ? "s" : ""} ingerido{documents.length !== 1 ? "s" : ""}
+          </p>
         </div>
-        {successMsg && (
-          <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-            {successMsg}
-          </div>
-        )}
-        {error && (
-          <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <span>{error}</span>
-            <button onClick={() => setError(null)} className="ml-4 font-bold text-red-600">&times;</button>
-          </div>
-        )}
+        <Link
+          href="/upload"
+          className="rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+        >
+          Upload
+        </Link>
+      </div>
+      {successMsg && (
+        <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {successMsg}
+        </div>
+      )}
+      {error && (
+        <div className="mb-4 flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <span>{error}</span>
+          <button onClick={() => setError(null)} className="ml-4 font-bold text-rose-600">&times;</button>
+        </div>
+      )}
 
-        {loading ? (
-          <p className="text-gray-500">Carregando documentos...</p>
-        ) : documents.length === 0 ? (
-          <div className="rounded-xl border border-gray-200 bg-white p-8 text-center">
-            <p className="text-gray-500">
-              Nenhum documento encontrado.{" "}
-              <Link href="/upload" className="text-blue-600 hover:underline">
-                Faca upload
-              </Link>.
-            </p>
+      {loading ? (
+        <p className="text-muted">Carregando documentos...</p>
+      ) : documents.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-white p-8 text-center shadow-soft">
+          <p className="text-muted">
+            Nenhum documento encontrado.{" "}
+            <Link href="/upload" className="text-spark hover:underline">
+              Faca upload
+            </Link>.
+          </p>
+        </div>
+      ) : (
+        <>
+        {/* Search and filter bar */}
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-white p-4 shadow-soft">
+          <div className="relative flex-1">
+            <svg className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar por nome do arquivo..."
+              className="w-full rounded-xl border border-border py-2 pl-9 pr-3 text-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+            />
           </div>
-        ) : (
-          <>
-          {/* Search and filter bar */}
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="relative flex-1">
-              <svg className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-              </svg>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar por nome do arquivo..."
-                className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
-            <select
-              value={filterCollection}
-              onChange={(e) => setFilterCollection(e.target.value)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          <select
+            value={filterCollection}
+            onChange={(e) => setFilterCollection(e.target.value)}
+            className="rounded-xl border border-border px-3 py-2 text-sm focus:border-ring focus:outline-none"
+          >
+            <option value="">Todas as colecoes</option>
+            <option value="__none__">Sem colecao</option>
+            {collections.map((c) => (
+              <option key={c.collection_id} value={c.collection_id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          {(searchQuery || filterCollection) && (
+            <button
+              onClick={() => { setSearchQuery(""); setFilterCollection(""); }}
+              className="text-xs text-muted hover:text-foreground"
             >
-              <option value="">Todas as colecoes</option>
-              <option value="__none__">Sem colecao</option>
-              {collections.map((c) => (
-                <option key={c.collection_id} value={c.collection_id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            {(searchQuery || filterCollection) && (
-              <button
-                onClick={() => { setSearchQuery(""); setFilterCollection(""); }}
-                className="text-xs text-gray-500 hover:text-gray-700"
-              >
-                Limpar filtros
-              </button>
-            )}
-            <span className="text-xs text-gray-400">
-              {filteredDocs.length} de {documents.length}
-            </span>
-          </div>
+              Limpar filtros
+            </button>
+          )}
+          <span className="text-xs text-muted">
+            {filteredDocs.length} de {documents.length}
+          </span>
+        </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-            {/* Document list */}
-            <div className="space-y-3 lg:col-span-2">
-              {filteredDocs.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
-                  <p className="text-sm text-gray-400">Nenhum documento encontrado com esses filtros.</p>
-                </div>
-              ) : filteredDocs.map((doc) => {
-                const isSelected = selectedDoc?.document_id === doc.document_id;
-                return (
-                  <div
-                    key={doc.document_id}
-                    className={`cursor-pointer rounded-xl border bg-white p-4 shadow-sm transition hover:shadow-md ${
-                      isSelected ? "border-blue-500 ring-1 ring-blue-500" : "border-gray-200"
-                    }`}
-                    onClick={() => handleSelect(doc)}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-600">
-                        {mimeIcon(doc.mimetype)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-semibold text-gray-900" title={doc.filename}>
-                          {doc.filename}
-                        </h3>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                          <span>{doc.chunk_count} chunks</span>
-                          {doc.image_count > 0 && (
-                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-700">
-                              {doc.image_count} img
-                            </span>
-                          )}
-                          <span>{formatDate(doc.indexed_time)}</span>
-                          {doc.collection && (
-                            <span className="rounded bg-purple-100 px-1.5 py-0.5 text-purple-700">
-                              {collectionName(doc.collection)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          {/* Document list */}
+          <div className="space-y-3 lg:col-span-2">
+            {filteredDocs.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-white p-8 text-center">
+                <p className="text-sm text-muted">Nenhum documento encontrado com esses filtros.</p>
+              </div>
+            ) : filteredDocs.map((doc) => {
+              const isSelected = selectedDoc?.document_id === doc.document_id;
+              return (
+                <div
+                  key={doc.document_id}
+                  className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md ${
+                    isSelected ? "border-spark ring-1 ring-spark" : "border-border"
+                  }`}
+                  onClick={() => handleSelect(doc)}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-xs font-bold text-sky-600">
+                      {mimeIcon(doc.mimetype)}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Preview panel */}
-            <div className="lg:col-span-3">
-              {!selectedDoc ? (
-                <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white">
-                  <p className="text-sm text-gray-400">Selecione um documento para visualizar</p>
-                </div>
-              ) : (
-                <div className="sticky top-6 rounded-xl border border-gray-200 bg-white shadow-sm">
-                  {/* Document header */}
-                  <div className="border-b border-gray-200 p-5">
-                    <div className="flex items-start justify-between">
-                      <div className="min-w-0 flex-1">
-                        <h2 className="text-base font-semibold text-gray-900">{selectedDoc.filename}</h2>
-                        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-gray-500">
-                          <span>{selectedDoc.mimetype}</span>
-                          <span>{selectedDoc.chunk_count} chunks</span>
-                          <span>{formatDate(selectedDoc.indexed_time)}</span>
-                        </div>
-                      </div>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setSelectedDoc(null); setChunks([]); setImages([]); }}
-                        className="ml-2 text-gray-400 hover:text-gray-600"
-                      >
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <div className="flex items-center gap-2">
-                        <label className="text-xs font-medium text-gray-600">Colecao:</label>
-                        <select
-                          value={selectedDoc.collection || ""}
-                          onChange={(e) => handleMove(selectedDoc, e.target.value)}
-                          className="rounded border border-gray-300 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
-                        >
-                          <option value="">Sem colecao</option>
-                          {collections.map((c) => (
-                            <option key={c.collection_id} value={c.collection_id}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <button
-                        onClick={() => handleDelete(selectedDoc)}
-                        className="rounded-lg border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                      >
-                        Excluir documento
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Preview tabs */}
-                  <div className="flex border-b border-gray-200">
-                    <button
-                      onClick={() => setPreviewTab("text")}
-                      className={`px-5 py-2 text-sm font-medium transition ${
-                        previewTab === "text"
-                          ? "border-b-2 border-blue-600 text-blue-600"
-                          : "text-gray-500 hover:text-gray-700"
-                      }`}
-                    >
-                      Texto ({chunks.length})
-                    </button>
-                    <button
-                      onClick={() => setPreviewTab("images")}
-                      className={`px-5 py-2 text-sm font-medium transition ${
-                        previewTab === "images"
-                          ? "border-b-2 border-blue-600 text-blue-600"
-                          : "text-gray-500 hover:text-gray-700"
-                      }`}
-                    >
-                      Imagens ({images.length})
-                    </button>
-                  </div>
-
-                  {/* Text tab */}
-                  {previewTab === "text" && (
-                    <>
-                      {/* Chunk navigation */}
-                      {chunks.length > 1 && (
-                        <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-2">
-                          <button
-                            onClick={() => setSelectedChunkIdx(Math.max(0, selectedChunkIdx - 1))}
-                            disabled={selectedChunkIdx === 0}
-                            className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
-                          >
-                            &larr; Anterior
-                          </button>
-                          <span className="text-xs text-gray-500">
-                            Pagina {chunks[selectedChunkIdx]?.page ?? "?"} ({selectedChunkIdx + 1} de {chunks.length})
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-semibold text-foreground" title={doc.filename}>
+                        {doc.filename}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <span>{doc.chunk_count} chunks</span>
+                        {doc.image_count > 0 && (
+                          <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-sky-700">
+                            {doc.image_count} img
                           </span>
-                          <button
-                            onClick={() => setSelectedChunkIdx(Math.min(chunks.length - 1, selectedChunkIdx + 1))}
-                            disabled={selectedChunkIdx >= chunks.length - 1}
-                            className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-30"
-                          >
-                            Proximo &rarr;
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Chunk content */}
-                      <div className="max-h-[60vh] overflow-y-auto p-5">
-                        {loadingChunks ? (
-                          <p className="text-sm text-gray-400">Carregando conteudo...</p>
-                        ) : chunks.length === 0 ? (
-                          <p className="text-sm text-gray-400">Nenhum conteudo encontrado.</p>
-                        ) : (
-                          <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
-                            {chunks[selectedChunkIdx]?.text}
-                          </div>
+                        )}
+                        <span>{formatDate(doc.indexed_time)}</span>
+                        {doc.collection && (
+                          <span className="rounded-full bg-violet-100 px-1.5 py-0.5 text-violet-700">
+                            {collectionName(doc.collection)}
+                          </span>
                         )}
                       </div>
-                    </>
-                  )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-                  {/* Images tab */}
-                  {previewTab === "images" && (
+          {/* Preview panel */}
+          <div className="lg:col-span-3">
+            {!selectedDoc ? (
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-border bg-white">
+                <p className="text-sm text-muted">Selecione um documento para visualizar</p>
+              </div>
+            ) : (
+              <div className="sticky top-6 rounded-2xl border border-border bg-white shadow-soft">
+                {/* Document header */}
+                <div className="border-b border-border p-5">
+                  <div className="flex items-start justify-between">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-base font-semibold text-foreground">{selectedDoc.filename}</h2>
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted">
+                        <span>{selectedDoc.mimetype}</span>
+                        <span>{selectedDoc.chunk_count} chunks</span>
+                        <span>{formatDate(selectedDoc.indexed_time)}</span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setSelectedDoc(null); setChunks([]); setImages([]); }}
+                      className="ml-2 text-muted hover:text-foreground"
+                    >
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Colecao:</label>
+                      <select
+                        value={selectedDoc.collection || ""}
+                        onChange={(e) => handleMove(selectedDoc, e.target.value)}
+                        className="rounded-lg border border-border px-2 py-1 text-xs focus:border-ring focus:outline-none"
+                      >
+                        <option value="">Sem colecao</option>
+                        {collections.map((c) => (
+                          <option key={c.collection_id} value={c.collection_id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      onClick={() => handleDelete(selectedDoc)}
+                      className="rounded-xl border border-rose-200 px-3 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    >
+                      Excluir documento
+                    </button>
+                  </div>
+                </div>
+
+                {/* Preview tabs */}
+                <div className="flex border-b border-border">
+                  <button
+                    onClick={() => setPreviewTab("text")}
+                    className={`px-5 py-2 text-sm font-medium transition ${
+                      previewTab === "text"
+                        ? "border-b-2 border-foreground text-foreground"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    Texto ({chunks.length})
+                  </button>
+                  <button
+                    onClick={() => setPreviewTab("images")}
+                    className={`px-5 py-2 text-sm font-medium transition ${
+                      previewTab === "images"
+                        ? "border-b-2 border-foreground text-foreground"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    Imagens ({images.length})
+                  </button>
+                </div>
+
+                {/* Text tab */}
+                {previewTab === "text" && (
+                  <>
+                    {/* Chunk navigation */}
+                    {chunks.length > 1 && (
+                      <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-2">
+                        <button
+                          onClick={() => setSelectedChunkIdx(Math.max(0, selectedChunkIdx - 1))}
+                          disabled={selectedChunkIdx === 0}
+                          className="rounded px-2 py-1 text-xs font-medium text-foreground hover:bg-slate-100 disabled:opacity-30"
+                        >
+                          &larr; Anterior
+                        </button>
+                        <span className="text-xs text-muted">
+                          Pagina {chunks[selectedChunkIdx]?.page ?? "?"} ({selectedChunkIdx + 1} de {chunks.length})
+                        </span>
+                        <button
+                          onClick={() => setSelectedChunkIdx(Math.min(chunks.length - 1, selectedChunkIdx + 1))}
+                          disabled={selectedChunkIdx >= chunks.length - 1}
+                          className="rounded px-2 py-1 text-xs font-medium text-foreground hover:bg-slate-100 disabled:opacity-30"
+                        >
+                          Proximo &rarr;
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Chunk content */}
                     <div className="max-h-[60vh] overflow-y-auto p-5">
                       {loadingChunks ? (
-                        <p className="text-sm text-gray-400">Carregando...</p>
-                      ) : images.length === 0 ? (
-                        <p className="text-sm text-gray-400">Nenhuma imagem extraida deste documento.</p>
+                        <p className="text-sm text-muted">Carregando conteudo...</p>
+                      ) : chunks.length === 0 ? (
+                        <p className="text-sm text-muted">Nenhum conteudo encontrado.</p>
                       ) : (
-                        <div className="space-y-4">
-                          {images.map((img, idx) => (
-                            <div key={idx} className="rounded-lg border border-gray-200 overflow-hidden">
-                              <img
-                                src={`/api/images/${selectedDoc.document_id}/${img.image_path.split("/").pop()}`}
-                                alt={img.text || `Imagem ${idx + 1}`}
-                                className="w-full object-contain bg-gray-50"
-                                style={{ maxHeight: "400px" }}
-                              />
-                              <div className="p-3 border-t border-gray-100">
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-xs text-gray-500 mb-1">
-                                      Pagina {img.page ?? "?"}
-                                    </p>
-                                    <p className="text-sm text-gray-700">{img.text}</p>
-                                  </div>
-                                  <button
-                                    onClick={() => setConfirmDeleteImg(img)}
-                                    className="shrink-0 rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50"
-                                    title="Remover imagem"
-                                  >
-                                    Remover
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
+                        <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
+                          {chunks[selectedChunkIdx]?.text}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
-              )}
-            </div>
+                  </>
+                )}
+
+                {/* Images tab */}
+                {previewTab === "images" && (
+                  <div className="max-h-[60vh] overflow-y-auto p-5">
+                    {loadingChunks ? (
+                      <p className="text-sm text-muted">Carregando...</p>
+                    ) : images.length === 0 ? (
+                      <p className="text-sm text-muted">Nenhuma imagem extraida deste documento.</p>
+                    ) : (
+                      <div className="space-y-4">
+                        {images.map((img, idx) => (
+                          <div key={idx} className="rounded-2xl border border-border overflow-hidden">
+                            <img
+                              src={`/api/images/${selectedDoc.document_id}/${img.image_path.split("/").pop()}`}
+                              alt={img.text || `Imagem ${idx + 1}`}
+                              className="w-full object-contain bg-slate-50"
+                              style={{ maxHeight: "400px" }}
+                            />
+                            <div className="p-3 border-t border-slate-100">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs text-muted mb-1">
+                                    Pagina {img.page ?? "?"}
+                                  </p>
+                                  <p className="text-sm text-foreground/80">{img.text}</p>
+                                </div>
+                                <button
+                                  onClick={() => setConfirmDeleteImg(img)}
+                                  className="shrink-0 rounded-xl border border-rose-200 px-2 py-1 text-xs text-rose-600 hover:bg-rose-50"
+                                  title="Remover imagem"
+                                >
+                                  Remover
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          </>
-        )}
-      </div>
+        </div>
+        </>
+      )}
 
       <ConfirmModal
         open={!!confirmDelete}

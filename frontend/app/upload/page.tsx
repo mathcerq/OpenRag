@@ -61,7 +61,7 @@ export default function UploadPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">Carregando...</p>
+        <p className="text-muted">Carregando...</p>
       </div>
     );
   }
@@ -142,73 +142,71 @@ export default function UploadPage() {
   const hasContent = activeUploads.length > 0 || activeTasks.length > 0 || errors.length > 0;
 
   return (
-    <div className="px-6 py-6">
-      <div className="mx-auto max-w-3xl">
-        {/* Page header */}
-        <div className="mb-8">
-          <h1 className="text-xl font-bold text-gray-900">
-            Upload de Documentos
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Envie PDFs, imagens ou arquivos de texto para indexacao
-          </p>
-        </div>
-
-        {/* Drop zone */}
-        <UploadDropzone
-          onUploadComplete={handleUploadComplete}
-          onBatchStarted={handleBatchStarted}
-          onError={handleError}
-          onUploadStart={handleUploadStart}
-        />
-
-        {/* Results area */}
-        {hasContent && (
-          <div className="mt-8 space-y-4">
-            {/* Error alerts (for non-upload errors) */}
-            {errors.filter((e) => !e.filename).map((err) => (
-              <div
-                key={err.id}
-                role="alert"
-                className="flex items-start justify-between rounded-lg border border-red-200 bg-red-50 p-4"
-              >
-                <div className="text-sm text-red-700">{err.message}</div>
-                <button
-                  onClick={() => dismissError(err.id)}
-                  className="ml-4 shrink-0 text-red-400 hover:text-red-600"
-                  aria-label="Fechar"
-                >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            ))}
-
-            {/* Upload progress cards */}
-            {activeUploads.map((upload) => (
-              <UploadProgress
-                key={upload.id}
-                filename={upload.filename}
-                isActive={!upload.isComplete && !upload.isError}
-                isComplete={upload.isComplete}
-                isError={upload.isError}
-                errorMessage={upload.errorMessage}
-                resultMessage={upload.isComplete ? resultMessage(upload) : undefined}
-              />
-            ))}
-
-            {/* Batch tasks */}
-            {activeTasks.map((t) => (
-              <TaskStatus
-                key={t.id}
-                taskId={t.taskId}
-                onComplete={() => handleTaskComplete(t.taskId)}
-              />
-            ))}
-          </div>
-        )}
+    <div className="mx-auto max-w-3xl">
+      {/* Page header */}
+      <div className="mb-5 rounded-2xl border border-border bg-white p-5 shadow-soft">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
+          Upload de Documentos
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          Envie PDFs, imagens ou arquivos de texto para indexacao
+        </p>
       </div>
+
+      {/* Drop zone */}
+      <UploadDropzone
+        onUploadComplete={handleUploadComplete}
+        onBatchStarted={handleBatchStarted}
+        onError={handleError}
+        onUploadStart={handleUploadStart}
+      />
+
+      {/* Results area */}
+      {hasContent && (
+        <div className="mt-6 space-y-4">
+          {/* Error alerts (for non-upload errors) */}
+          {errors.filter((e) => !e.filename).map((err) => (
+            <div
+              key={err.id}
+              role="alert"
+              className="flex items-start justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4"
+            >
+              <div className="text-sm text-rose-700">{err.message}</div>
+              <button
+                onClick={() => dismissError(err.id)}
+                className="ml-4 shrink-0 text-rose-400 hover:text-rose-600"
+                aria-label="Fechar"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          ))}
+
+          {/* Upload progress cards */}
+          {activeUploads.map((upload) => (
+            <UploadProgress
+              key={upload.id}
+              filename={upload.filename}
+              isActive={!upload.isComplete && !upload.isError}
+              isComplete={upload.isComplete}
+              isError={upload.isError}
+              errorMessage={upload.errorMessage}
+              resultMessage={upload.isComplete ? resultMessage(upload) : undefined}
+            />
+          ))}
+
+          {/* Batch tasks */}
+          {activeTasks.map((t) => (
+            <TaskStatus
+              key={t.id}
+              taskId={t.taskId}
+              onComplete={() => handleTaskComplete(t.taskId)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

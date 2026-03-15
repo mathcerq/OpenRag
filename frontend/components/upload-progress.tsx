@@ -61,23 +61,23 @@ export default function UploadProgress({
   }, [isComplete]);
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-border bg-white p-5 shadow-soft">
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-600">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-xs font-bold text-sky-600">
           {filename.toLowerCase().endsWith(".pdf") ? "PDF" : "DOC"}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-gray-900" title={filename}>
+          <p className="truncate text-sm font-semibold text-foreground" title={filename}>
             {filename}
           </p>
         </div>
         {isComplete && (
-          <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700">
+          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
             Concluido
           </span>
         )}
         {isError && (
-          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700">
+          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
             Erro
           </span>
         )}
@@ -98,10 +98,10 @@ export default function UploadProgress({
                 <div
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300 ${
                     isDone
-                      ? "border-green-500 bg-green-500"
+                      ? "border-emerald-500 bg-emerald-500"
                       : isCurrent
-                        ? "border-blue-500 bg-blue-50"
-                        : "border-gray-300 bg-white"
+                        ? "border-spark bg-sky-50"
+                        : "border-slate-300 bg-white"
                   }`}
                 >
                   {isDone ? (
@@ -109,14 +109,14 @@ export default function UploadProgress({
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                   ) : isCurrent ? (
-                    <div className="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
+                    <div className="h-2 w-2 animate-pulse rounded-full bg-spark" />
                   ) : null}
                 </div>
                 {/* Line */}
                 {idx < STEPS.length - 1 && (
                   <div
                     className={`w-0.5 transition-all duration-300 ${
-                      isDone ? "bg-green-500" : "bg-gray-200"
+                      isDone ? "bg-emerald-500" : "bg-slate-200"
                     }`}
                     style={{ height: "20px" }}
                   />
@@ -128,16 +128,16 @@ export default function UploadProgress({
                 <p
                   className={`text-sm font-medium leading-6 ${
                     isDone
-                      ? "text-green-700"
+                      ? "text-emerald-700"
                       : isCurrent
-                        ? "text-blue-700"
-                        : "text-gray-400"
+                        ? "text-spark"
+                        : "text-muted"
                   }`}
                 >
                   {step.label}
                 </p>
                 {isCurrent && (
-                  <p className="text-xs text-blue-500">{step.description}</p>
+                  <p className="text-xs text-sky-500">{step.description}</p>
                 )}
               </div>
             </div>
@@ -147,12 +147,12 @@ export default function UploadProgress({
 
       {/* Result / error message */}
       {isComplete && resultMessage && (
-        <div className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+        <div className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           {resultMessage}
         </div>
       )}
       {isError && errorMessage && (
-        <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {errorMessage}
         </div>
       )}

@@ -104,150 +104,151 @@ export default function SettingsPage() {
   if (isLoading || !isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">Carregando...</p>
+        <p className="text-muted">Carregando...</p>
       </div>
     );
   }
 
   return (
-    <div className="px-6 py-6">
-      <div className="mx-auto max-w-5xl">
-        {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-            <button onClick={() => setError("")} className="ml-2 font-bold">&times;</button>
-          </div>
-        )}
-        {success && (
-          <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-            {success}
-          </div>
-        )}
-
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-800">Provedores de LLM</h2>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            {showForm ? "Cancelar" : "+ Adicionar Provider"}
-          </button>
+    <div className="mx-auto max-w-5xl">
+      {error && (
+        <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          {error}
+          <button onClick={() => setError("")} className="ml-2 font-bold">&times;</button>
         </div>
+      )}
+      {success && (
+        <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+          {success}
+        </div>
+      )}
 
-        {showForm && (
-          <form onSubmit={handleCreate} className="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Nome</label>
-                <input
-                  type="text"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  placeholder="Ex: OpenAI Producao"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  required
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Tipo</label>
-                <select
-                  value={formType}
-                  onChange={(e) => {
-                    setFormType(e.target.value);
-                    setFormModel("");
-                  }}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  required
-                >
-                  <option value="">Selecione...</option>
-                  {Object.entries(providerTypes).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">API Key</label>
-                <input
-                  type="password"
-                  value={formKey}
-                  onChange={(e) => setFormKey(e.target.value)}
-                  placeholder="sk-..."
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
-                  required
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Modelo Padrao</label>
-                <input
-                  type="text"
-                  value={formModel}
-                  onChange={(e) => setFormModel(e.target.value)}
-                  placeholder="Ex: gpt-4o-mini"
-                  list="model-suggestions"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                />
-                <datalist id="model-suggestions">
-                  {(MODEL_SUGGESTIONS[formType] || []).map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
-              </div>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button
-                type="submit"
-                className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-medium text-white hover:bg-blue-700"
-              >
-                Salvar Provider
-              </button>
-            </div>
-          </form>
-        )}
-
-        {loading ? (
-          <p className="text-gray-500">Carregando...</p>
-        ) : providers.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center">
-            <p className="text-gray-500">Nenhum provider cadastrado.</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Adicione provedores como OpenAI, Gemini ou Claude para usar nos servicos.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {providers.map((p) => (
-              <div
-                key={p.provider_id}
-                className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                    <ProviderIcon type={p.provider_type} />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{p.name}</h3>
-                    <p className="text-sm text-gray-500">
-                      {providerTypes[p.provider_type] || p.provider_type}
-                      {p.default_model && <span className="ml-2 text-gray-400">({p.default_model})</span>}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-mono text-gray-500">
-                    {p.api_key}
-                  </span>
-                  <button
-                    onClick={() => handleDelete(p.provider_id, p.name)}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-                  >
-                    Excluir
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="mb-5 flex items-center justify-between rounded-2xl border border-border bg-white p-5 shadow-soft">
+        <div>
+          <h2 className="font-heading text-2xl font-semibold text-foreground">Provedores de LLM</h2>
+          <p className="mt-1 text-sm text-muted">Gerencie provedores de modelos de linguagem</p>
+        </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+        >
+          {showForm ? "Cancelar" : "+ Adicionar"}
+        </button>
       </div>
+
+      {showForm && (
+        <form onSubmit={handleCreate} className="mb-6 rounded-2xl border border-border bg-white p-6 shadow-soft">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.2em] text-muted">Nome</label>
+              <input
+                type="text"
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                placeholder="Ex: OpenAI Producao"
+                className="w-full rounded-xl border border-border px-3 py-2 text-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.2em] text-muted">Tipo</label>
+              <select
+                value={formType}
+                onChange={(e) => {
+                  setFormType(e.target.value);
+                  setFormModel("");
+                }}
+                className="w-full rounded-xl border border-border px-3 py-2 text-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+                required
+              >
+                <option value="">Selecione...</option>
+                {Object.entries(providerTypes).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.2em] text-muted">API Key</label>
+              <input
+                type="password"
+                value={formKey}
+                onChange={(e) => setFormKey(e.target.value)}
+                placeholder="sk-..."
+                className="w-full rounded-xl border border-border px-3 py-2 text-sm font-mono focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.2em] text-muted">Modelo Padrao</label>
+              <input
+                type="text"
+                value={formModel}
+                onChange={(e) => setFormModel(e.target.value)}
+                placeholder="Ex: gpt-4o-mini"
+                list="model-suggestions"
+                className="w-full rounded-xl border border-border px-3 py-2 text-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+              />
+              <datalist id="model-suggestions">
+                {(MODEL_SUGGESTIONS[formType] || []).map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+            </div>
+          </div>
+          <div className="mt-4 flex justify-end">
+            <button
+              type="submit"
+              className="rounded-xl bg-foreground px-6 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+            >
+              Salvar Provider
+            </button>
+          </div>
+        </form>
+      )}
+
+      {loading ? (
+        <p className="text-muted">Carregando...</p>
+      ) : providers.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-white p-10 text-center shadow-soft">
+          <p className="text-muted">Nenhum provider cadastrado.</p>
+          <p className="mt-1 text-sm text-muted">
+            Adicione provedores como OpenAI, Gemini ou Claude para usar nos servicos.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {providers.map((p) => (
+            <div
+              key={p.provider_id}
+              className="flex items-center justify-between rounded-2xl border border-border bg-white p-5 shadow-soft"
+            >
+              <div className="flex items-center gap-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                  <ProviderIcon type={p.provider_type} />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">{p.name}</h3>
+                  <p className="text-sm text-muted">
+                    {providerTypes[p.provider_type] || p.provider_type}
+                    {p.default_model && <span className="ml-2 text-muted">({p.default_model})</span>}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-mono text-muted">
+                  {p.api_key}
+                </span>
+                <button
+                  onClick={() => handleDelete(p.provider_id, p.name)}
+                  className="rounded-xl border border-rose-200 px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50"
+                >
+                  Excluir
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <ConfirmModal
         open={!!confirmDelete}

@@ -144,10 +144,10 @@ export function UploadDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={[
-        "relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors",
+        "relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-colors",
         isDragging
-          ? "border-blue-500 bg-blue-50"
-          : "border-gray-300 bg-white hover:border-gray-400 hover:bg-gray-50",
+          ? "border-spark bg-sky-50"
+          : "border-border bg-white hover:border-slate-400 hover:bg-slate-50",
         isUploading ? "pointer-events-none opacity-70" : "",
       ]
         .join(" ")
@@ -172,7 +172,7 @@ export function UploadDropzone({
       {isUploading ? (
         <div className="flex flex-col items-center gap-3">
           <svg
-            className="h-10 w-10 animate-spin text-blue-500"
+            className="h-10 w-10 animate-spin text-spark"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -192,12 +192,12 @@ export function UploadDropzone({
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
             />
           </svg>
-          <p className="text-sm font-medium text-blue-600">Enviando...</p>
+          <p className="text-sm font-medium text-spark">Enviando...</p>
         </div>
       ) : isDragging ? (
         <div className="flex flex-col items-center gap-3">
           <svg
-            className="h-12 w-12 text-blue-500"
+            className="h-12 w-12 text-spark"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -211,14 +211,14 @@ export function UploadDropzone({
               d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
             />
           </svg>
-          <p className="text-lg font-semibold text-blue-600">
+          <p className="text-lg font-semibold text-spark">
             Solte os arquivos aqui
           </p>
         </div>
       ) : (
         <div className="flex flex-col items-center gap-3">
           <svg
-            className="h-12 w-12 text-gray-400"
+            className="h-12 w-12 text-muted"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -233,10 +233,10 @@ export function UploadDropzone({
             />
           </svg>
           <div>
-            <p className="text-base font-medium text-gray-700">
+            <p className="text-base font-medium text-foreground">
               Arraste arquivos aqui ou clique para selecionar
             </p>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted">
               PDF, imagens e texto (max {MAX_SIZE_MB}MB por arquivo)
             </p>
           </div>
