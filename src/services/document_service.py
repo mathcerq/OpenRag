@@ -381,7 +381,35 @@ class DocumentService:
         hits = result["hits"]["hits"]
         if not hits:
             return None
-        return [hit["_source"] for hit in hits]
+        return [{**hit["_source"], "chunk_id": hit["_id"]} for hit in hits]
+
+    async def update_chunk_text(self, owner: str, chunk_id: str, new_text: str) -> dict | None:
+        """Update a chunk's text and re-generate its embedding."""
+        # Verify ownership
+        try:
+            doc = await self.opensearch.get(index=INDEX_NAME, id=chunk_id)
+        except Exception:
+            return None
+        if doc["_source"].get("owner") != owner:
+            return None
+
+        # Re-embed the new text
+        resp = await self.openai.embeddings.create(model=EMBED_MODEL, input=[new_text])
+        new_embedding = resp.data[0].embedding
+
+        # Update in OpenSearch
+        await self.opensearch.update(
+            index=INDEX_NAME,
+            id=chunk_id,
+            body={
+                "doc": {
+                    "text": new_text,
+                    "chunk_embedding": new_embedding,
+                }
+            },
+            refresh="wait_for",
+        )
+        return {"chunk_id": chunk_id, "updated": True}
 
     async def list_documents(self, owner: str) -> list[dict]:
         """List all documents for a user via terms aggregation on document_id.

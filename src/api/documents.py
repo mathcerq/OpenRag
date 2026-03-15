@@ -174,6 +174,10 @@ class MoveDocumentRequest(BaseModel):
     collection_id: str | None = None
 
 
+class UpdateChunkRequest(BaseModel):
+    text: str
+
+
 @router.get("")
 async def list_documents(
     current_user: dict = Depends(get_current_user),
@@ -211,6 +215,24 @@ async def delete_document(
     )
     if result is None:
         raise HTTPException(status_code=404, detail="Document not found")
+    return result
+
+
+@router.put("/chunks/{chunk_id}")
+async def update_chunk_text(
+    chunk_id: str,
+    body: UpdateChunkRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Update a chunk's text and re-generate its embedding."""
+    if not body.text.strip():
+        raise HTTPException(status_code=422, detail="Text cannot be empty")
+    document_service = get_document_service()
+    result = await document_service.update_chunk_text(
+        owner=current_user["id"], chunk_id=chunk_id, new_text=body.text
+    )
+    if result is None:
+        raise HTTPException(status_code=404, detail="Chunk not found")
     return result
 
 

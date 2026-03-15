@@ -13,6 +13,7 @@ import {
   getDocumentChunks,
   getDocumentImages,
   deleteImage,
+  updateChunkText,
   DocumentInfo,
   CollectionInfo,
   DocumentChunk,
@@ -42,6 +43,9 @@ export default function DocumentsPage() {
   const [previewTab, setPreviewTab] = useState<"text" | "images">("text");
   const [confirmDelete, setConfirmDelete] = useState<DocumentInfo | null>(null);
   const [confirmDeleteImg, setConfirmDeleteImg] = useState<DocumentImage | null>(null);
+  const [editingChunk, setEditingChunk] = useState(false);
+  const [editText, setEditText] = useState("");
+  const [savingChunk, setSavingChunk] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -82,6 +86,7 @@ export default function DocumentsPage() {
     setSelectedDoc(doc);
     setSelectedChunkIdx(0);
     setPreviewTab("text");
+    setEditingChunk(false);
     setLoadingChunks(true);
     try {
       const [c, imgs] = await Promise.all([
@@ -146,6 +151,39 @@ export default function DocumentsPage() {
       await fetchData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao mover documento");
+    }
+  }
+
+  function startEditing() {
+    if (!chunks[selectedChunkIdx]) return;
+    setEditText(chunks[selectedChunkIdx].text);
+    setEditingChunk(true);
+  }
+
+  function cancelEditing() {
+    setEditingChunk(false);
+    setEditText("");
+  }
+
+  async function saveChunkEdit() {
+    const chunk = chunks[selectedChunkIdx];
+    if (!chunk || !editText.trim()) return;
+    setSavingChunk(true);
+    try {
+      setError(null);
+      await updateChunkText(chunk.chunk_id, editText);
+      // Update local state
+      setChunks((prev) =>
+        prev.map((c, i) => (i === selectedChunkIdx ? { ...c, text: editText } : c))
+      );
+      setEditingChunk(false);
+      setEditText("");
+      setSuccessMsg("Texto atualizado com sucesso.");
+      setTimeout(() => setSuccessMsg(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao salvar texto");
+    } finally {
+      setSavingChunk(false);
     }
   }
 
@@ -435,9 +473,46 @@ export default function DocumentsPage() {
                         <p className="text-sm text-muted">Carregando conteudo...</p>
                       ) : chunks.length === 0 ? (
                         <p className="text-sm text-muted">Nenhum conteudo encontrado.</p>
+                      ) : editingChunk ? (
+                        <div className="flex flex-col gap-3">
+                          <textarea
+                            value={editText}
+                            onChange={(e) => setEditText(e.target.value)}
+                            className="min-h-[300px] w-full rounded-xl border border-border p-3 text-sm leading-relaxed text-foreground/80 focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={cancelEditing}
+                              disabled={savingChunk}
+                              className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-slate-50"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              onClick={saveChunkEdit}
+                              disabled={savingChunk || !editText.trim()}
+                              className="rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-50"
+                            >
+                              {savingChunk ? "Salvando..." : "Salvar"}
+                            </button>
+                          </div>
+                        </div>
                       ) : (
-                        <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
-                          {chunks[selectedChunkIdx]?.text}
+                        <div>
+                          <div className="mb-3 flex justify-end">
+                            <button
+                              onClick={startEditing}
+                              className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-medium text-muted transition hover:bg-slate-50 hover:text-foreground"
+                            >
+                              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                              </svg>
+                              Editar
+                            </button>
+                          </div>
+                          <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
+                            {chunks[selectedChunkIdx]?.text}
+                          </div>
                         </div>
                       )}
                     </div>

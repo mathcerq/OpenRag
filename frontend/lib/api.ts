@@ -173,6 +173,7 @@ export async function listDocuments(): Promise<DocumentInfo[]> {
 }
 
 export interface DocumentChunk {
+  chunk_id: string;
   page: number;
   text: string;
   filename: string;
@@ -197,6 +198,17 @@ export async function getDocumentChunks(
     throw new Error(detail);
   }
   return res.json();
+}
+
+export async function updateChunkText(
+  chunkId: string,
+  text: string
+): Promise<{ chunk_id: string; updated: boolean }> {
+  return apiFetch(`/api/documents/chunks/${chunkId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
 }
 
 export async function deleteDocument(
