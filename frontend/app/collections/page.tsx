@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useAuth } from "@/contexts/auth-context";
 import {
   listCollections,
@@ -105,26 +104,14 @@ export default function CollectionsPage() {
   if (!isAuthenticated) return null;
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="border-b border-gray-200 bg-white px-6 py-4">
-        <div className="mx-auto max-w-5xl">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="text-sm text-gray-500 hover:text-gray-700"
-            >
-              &larr; Inicio
-            </Link>
-          </div>
-          <h1 className="mt-2 text-xl font-bold text-gray-900">Colecoes</h1>
+    <div className="px-6 py-6">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-6">
+          <h1 className="text-xl font-bold text-gray-900">Colecoes</h1>
           <p className="text-sm text-gray-500">
             Organize seus documentos em colecoes
           </p>
         </div>
-      </header>
-
-      <div className="mx-auto max-w-5xl px-6 py-8">
         {/* Error message */}
         {error && (
           <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -194,6 +181,6 @@ export default function CollectionsPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

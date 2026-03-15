@@ -101,18 +101,14 @@ export default function SearchPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="border-b border-gray-200 bg-white px-6 py-4">
-        <div className="mx-auto max-w-6xl">
+    <div className="px-6 py-6">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-6">
           <h1 className="text-xl font-bold text-gray-900">Busca</h1>
           <p className="text-sm text-gray-500">
             Pesquise nos seus documentos
           </p>
         </div>
-      </header>
-
-      <div className="mx-auto max-w-6xl px-6 py-6">
         {/* Error banner */}
         {error && (
           <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -411,6 +407,6 @@ export default function SearchPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

@@ -10,6 +10,7 @@ from api.collections import router as collections_router
 from api.documents import router as documents_router
 from api.search import router as search_router
 from api.settings import router as settings_router
+from api.stats import router as stats_router
 from api.tasks import router as tasks_router
 from dependencies import get_current_user, get_opensearch_client
 from services.auth_service import seed_admin_user
@@ -38,6 +39,7 @@ app.include_router(collections_router)
 app.include_router(documents_router)
 app.include_router(search_router)
 app.include_router(settings_router)
+app.include_router(stats_router)
 app.include_router(tasks_router)
 
 

@@ -165,30 +165,22 @@ export default function DocumentsPage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white px-6 py-4">
-        <div className="mx-auto max-w-6xl">
-          <div className="flex items-center justify-between">
-            <div>
-              <Link href="/" className="text-sm text-gray-500 hover:text-gray-700">
-                &larr; Inicio
-              </Link>
-              <h1 className="mt-1 text-xl font-bold text-gray-900">Documentos</h1>
-              <p className="text-sm text-gray-500">
-                {documents.length} documento{documents.length !== 1 ? "s" : ""} ingerido{documents.length !== 1 ? "s" : ""}
-              </p>
-            </div>
-            <Link
-              href="/upload"
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-            >
-              Upload
-            </Link>
+    <div className="px-6 py-6">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">Documentos</h1>
+            <p className="text-sm text-gray-500">
+              {documents.length} documento{documents.length !== 1 ? "s" : ""} ingerido{documents.length !== 1 ? "s" : ""}
+            </p>
           </div>
+          <Link
+            href="/upload"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Upload
+          </Link>
         </div>
-      </header>
-
-      <div className="mx-auto max-w-6xl px-6 py-6">
         {successMsg && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
             {successMsg}
@@ -392,6 +384,6 @@ export default function DocumentsPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useAuth } from "@/contexts/auth-context";
 import {
   LLMProvider,
@@ -102,25 +101,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white px-6 py-4">
-        <div className="mx-auto flex max-w-5xl items-center justify-between">
-          <div>
-            <Link href="/" className="text-xl font-bold text-gray-900 hover:text-blue-600">
-              OpenRAG
-            </Link>
-            <p className="text-sm text-gray-500">Configuracoes &mdash; Provedores LLM</p>
-          </div>
-          <Link
-            href="/services"
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Mapeamento de Servicos
-          </Link>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-5xl px-6 py-8">
+    <div className="px-6 py-6">
+      <div className="mx-auto max-w-5xl">
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
@@ -257,7 +239,7 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

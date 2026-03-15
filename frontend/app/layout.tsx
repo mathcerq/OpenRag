@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/auth-context";
+import AppShell from "@/components/app-shell";
 
 export const metadata: Metadata = {
   title: "OpenRAG",
@@ -16,7 +17,7 @@ export default function RootLayout({
     <html lang="pt-BR">
       <body>
         <AuthProvider>
-          <div>{children}</div>
+          <AppShell>{children}</AppShell>
         </AuthProvider>
       </body>
     </html>

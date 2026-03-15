@@ -1,5 +1,20 @@
 // Types
 
+export interface DashboardStats {
+  total_documents: number;
+  total_chunks: number;
+  total_collections: number;
+  total_providers: number;
+  mimetypes: Record<string, number>;
+  recent_documents: { document_id: string; filename: string; indexed_time: string; mimetype: string }[];
+}
+
+export async function getStats(): Promise<DashboardStats> {
+  const res = await fetch("/api/stats", { credentials: "include" });
+  if (!res.ok) throw new Error(`Erro ${res.status}`);
+  return res.json();
+}
+
 export interface UploadResult {
   status: "indexed" | "unchanged" | "empty";
   document_id: string;
