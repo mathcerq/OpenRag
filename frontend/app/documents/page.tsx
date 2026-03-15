@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/auth-context";
+import ConfirmModal from "@/components/confirm-modal";
 import {
   listDocuments,
   deleteDocument,
@@ -38,6 +39,7 @@ export default function DocumentsPage() {
   const [loadingChunks, setLoadingChunks] = useState(false);
   const [selectedChunkIdx, setSelectedChunkIdx] = useState(0);
   const [previewTab, setPreviewTab] = useState<"text" | "images">("text");
+  const [confirmDelete, setConfirmDelete] = useState<DocumentInfo | null>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -95,11 +97,13 @@ export default function DocumentsPage() {
   }
 
   async function handleDelete(doc: DocumentInfo) {
-    const confirmed = window.confirm(
-      `Tem certeza que deseja excluir '${doc.filename}'? Todos os embeddings serao removidos.`
-    );
-    if (!confirmed) return;
+    setConfirmDelete(doc);
+  }
 
+  async function executeDelete() {
+    if (!confirmDelete) return;
+    const doc = confirmDelete;
+    setConfirmDelete(null);
     try {
       setError(null);
       const result = await deleteDocument(doc.document_id);
@@ -459,6 +463,17 @@ export default function DocumentsPage() {
           </>
         )}
       </div>
+
+      <ConfirmModal
+        open={!!confirmDelete}
+        title="Excluir documento"
+        message={confirmDelete ? `Tem certeza que deseja excluir '${confirmDelete.filename}'? Todos os embeddings e imagens serao removidos permanentemente.` : ""}
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
+import ConfirmModal from "@/components/confirm-modal";
 import {
   LLMProvider,
   listProviders,
@@ -27,6 +28,8 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
 
   // Form state
   const [showForm, setShowForm] = useState(false);
@@ -81,7 +84,13 @@ export default function SettingsPage() {
   }
 
   async function handleDelete(id: string, name: string) {
-    if (!confirm(`Excluir provider "${name}"? Mapeamentos associados serao removidos.`)) return;
+    setConfirmDelete({ id, name });
+  }
+
+  async function executeDelete() {
+    if (!confirmDelete) return;
+    const { id, name } = confirmDelete;
+    setConfirmDelete(null);
     try {
       await deleteProvider(id);
       setSuccess(`Provider "${name}" removido`);
@@ -239,6 +248,17 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={!!confirmDelete}
+        title="Excluir provider"
+        message={confirmDelete ? `Tem certeza que deseja excluir o provider "${confirmDelete.name}"?` : ""}
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
+import ConfirmModal from "@/components/confirm-modal";
 import {
   listCollections,
   createCollection,
@@ -19,6 +20,7 @@ export default function CollectionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<CollectionInfo | null>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -65,11 +67,13 @@ export default function CollectionsPage() {
   }
 
   async function handleDelete(coll: CollectionInfo) {
-    const confirmed = window.confirm(
-      `Tem certeza que deseja excluir a colecao '${coll.name}'? Os documentos serao desvinculados.`
-    );
-    if (!confirmed) return;
+    setConfirmDelete(coll);
+  }
 
+  async function executeDelete() {
+    if (!confirmDelete) return;
+    const coll = confirmDelete;
+    setConfirmDelete(null);
     try {
       setError(null);
       await deleteCollection(coll.collection_id);
@@ -181,6 +185,17 @@ export default function CollectionsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={!!confirmDelete}
+        title="Excluir colecao"
+        message={confirmDelete ? `Tem certeza que deseja excluir a colecao '${confirmDelete.name}'? Os documentos serao desvinculados.` : ""}
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }
