@@ -19,6 +19,7 @@ const NAV_GROUPS = [
       { href: "/documents", label: "Documentos", icon: DocsIcon },
       { href: "/collections", label: "Colecoes", icon: FolderIcon },
       { href: "/search", label: "Busca", icon: SearchIcon },
+      { href: "/grafo", label: "Grafo", icon: GraphIcon },
     ],
   },
   {
@@ -198,6 +199,17 @@ function GridIcon({ active }: { active: boolean }) {
     </svg>
   );
 }
+function GraphIcon({ active }: { active: boolean }) {
+  return (
+    <svg className={`h-4 w-4 ${active ? "text-white/80" : "text-muted"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="18" cy="6" r="2.5" />
+      <circle cx="12" cy="18" r="2.5" />
+      <path strokeLinecap="round" d="M8.25 7.25l3.75 9.5M15.75 7.25L12 16.75M7.75 7.75l8.5-1.5" />
+    </svg>
+  );
+}
+
 function FilterIcon({ active }: { active: boolean }) {
   return (
     <svg className={`h-4 w-4 ${active ? "text-white/80" : "text-muted"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

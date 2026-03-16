@@ -583,6 +583,91 @@ class DocumentService:
         )
         return {"chunk_id": chunk_id, "updated": True}
 
+    async def get_knowledge_graph(self, owner: str, collection: str | None = None) -> dict:
+        """Build a knowledge graph with documents as nodes and shared entities as links.
+
+        Returns {nodes: [...], links: [...]} suitable for react-force-graph.
+        """
+        # Fetch all documents with their entities
+        filters = [{"term": {"owner": owner}}]
+        if collection:
+            filters.append({"term": {"collection": collection}})
+
+        result = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={
+                "size": 0,
+                "query": {"bool": {"filter": filters}},
+                "aggs": {
+                    "docs": {
+                        "terms": {"field": "document_id", "size": 500},
+                        "aggs": {
+                            "info": {
+                                "top_hits": {
+                                    "size": 1,
+                                    "_source": [
+                                        "filename", "collection", "entities",
+                                        "related_documents", "mimetype",
+                                    ],
+                                }
+                            }
+                        },
+                    }
+                },
+            },
+        )
+
+        doc_nodes = []
+        entity_nodes_map: dict[str, dict] = {}  # normalized -> {name, type}
+        links = []
+        doc_ids = set()
+
+        for bucket in result["aggregations"]["docs"]["buckets"]:
+            doc_id = bucket["key"]
+            hit = bucket["info"]["hits"]["hits"][0]["_source"]
+            filename = hit.get("filename", "?")
+            coll = hit.get("collection")
+            entities = hit.get("entities") or []
+            related = hit.get("related_documents") or []
+
+            doc_ids.add(doc_id)
+            # Truncate filename for display
+            short_name = filename[:40] + "..." if len(filename) > 40 else filename
+            doc_nodes.append({
+                "id": f"doc:{doc_id}",
+                "label": short_name,
+                "group": "document",
+                "collection": coll,
+                "document_id": doc_id,
+                "full_filename": filename,
+            })
+
+            # Entity nodes + links to this document
+            for ent in entities:
+                ent_key = f"{ent['type']}:{ent['normalized']}"
+                if ent_key not in entity_nodes_map:
+                    entity_nodes_map[ent_key] = {
+                        "id": f"ent:{ent_key}",
+                        "label": ent["name"],
+                        "group": ent["type"],
+                    }
+                links.append({
+                    "source": f"doc:{doc_id}",
+                    "target": f"ent:{ent_key}",
+                })
+
+            # Doc-to-doc links via related_documents
+            for rel_id in related:
+                if rel_id in doc_ids:
+                    links.append({
+                        "source": f"doc:{doc_id}",
+                        "target": f"doc:{rel_id}",
+                        "relationship": "related",
+                    })
+
+        nodes = doc_nodes + list(entity_nodes_map.values())
+        return {"nodes": nodes, "links": links}
+
     async def list_documents(self, owner: str) -> list[dict]:
         """List all documents for a user via terms aggregation on document_id.
 

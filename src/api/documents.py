@@ -256,6 +256,18 @@ async def get_related_documents(
     return related
 
 
+@router.get("/graph/data")
+async def get_knowledge_graph(
+    collection: str | None = None,
+    current_user: dict = Depends(get_current_user),
+):
+    """Return knowledge graph data (nodes + links) for visualization."""
+    document_service = get_document_service()
+    return await document_service.get_knowledge_graph(
+        owner=current_user["id"], collection=collection
+    )
+
+
 @router.post("/graph/reindex")
 async def reindex_entities(
     current_user: dict = Depends(get_current_user),

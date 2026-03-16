@@ -394,6 +394,31 @@ export function reindexEntities(): Promise<{ processed: number; total: number }>
   return apiFetch("/api/documents/graph/reindex", { method: "POST" });
 }
 
+export interface GraphNode {
+  id: string;
+  label: string;
+  group: string;
+  collection?: string | null;
+  document_id?: string;
+  full_filename?: string;
+}
+
+export interface GraphLink {
+  source: string;
+  target: string;
+  relationship?: string;
+}
+
+export interface GraphData {
+  nodes: GraphNode[];
+  links: GraphLink[];
+}
+
+export function getKnowledgeGraph(collection?: string | null): Promise<GraphData> {
+  const params = collection ? `?collection=${encodeURIComponent(collection)}` : "";
+  return apiFetch(`/api/documents/graph/data${params}`);
+}
+
 // ------------------------------------------------------------------
 // Search & AI (Phase 4)
 // ------------------------------------------------------------------
