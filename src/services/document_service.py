@@ -201,30 +201,53 @@ class DocumentService:
     async def _detect_relationships(
         self, document_id: str, entity_names: list[str], owner: str, log
     ) -> None:
-        """Find other documents sharing entities and update related_documents."""
+        """Find other documents sharing entities and update related_documents.
+
+        Uses both exact matching and token-based fuzzy matching to catch
+        variations like 'claro' vs 'claro s. a.' or 'anatel' vs 'anaiel'.
+        """
         if not entity_names:
             return
 
-        # Search for other documents that share any of these entities
+        # Generate match tokens: first significant word of each entity (3+ chars)
+        tokens = set()
+        for name in entity_names:
+            for word in name.split():
+                clean = word.strip(".,;:()/-").lower()
+                if len(clean) >= 3 and not clean.isdigit():
+                    tokens.add(clean)
+
+        # Build should clauses: exact match OR token-based match
+        should_clauses = []
+        # Exact match on normalized names
+        should_clauses.append({
+            "nested": {
+                "path": "entities",
+                "query": {
+                    "terms": {"entities.normalized": entity_names[:100]}
+                },
+            }
+        })
+        # Token-based fuzzy: match any significant word from entity names
+        for token in list(tokens)[:50]:
+            should_clauses.append({
+                "nested": {
+                    "path": "entities",
+                    "query": {
+                        "wildcard": {"entities.normalized": f"*{token}*"}
+                    },
+                }
+            })
+
         result = await self.opensearch.search(
             index=INDEX_NAME,
             body={
                 "size": 0,
                 "query": {
                     "bool": {
-                        "must": [
-                            {"term": {"owner": owner}},
-                            {
-                                "nested": {
-                                    "path": "entities",
-                                    "query": {
-                                        "terms": {
-                                            "entities.normalized": entity_names[:100]
-                                        }
-                                    },
-                                }
-                            },
-                        ],
+                        "must": [{"term": {"owner": owner}}],
+                        "should": should_clauses,
+                        "minimum_should_match": 1,
                         "must_not": [{"term": {"document_id": document_id}}],
                     }
                 },
