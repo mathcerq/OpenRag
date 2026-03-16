@@ -50,6 +50,7 @@ export default function GrafoPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
+  const [highlightFilter, setHighlightFilter] = useState<"all" | "documents" | "entities" | "connections">("all");
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -121,6 +122,14 @@ export default function GrafoPage() {
     const color = ENTITY_COLORS[node.group] || "#94a3b8";
     const isSelected = selectedNode?.id === node.id;
 
+    // Determine if node is dimmed by filter
+    const isDimmed =
+      (highlightFilter === "documents" && !isDoc) ||
+      (highlightFilter === "entities" && isDoc);
+    const alpha = isDimmed ? 0.15 : 1;
+
+    ctx.globalAlpha = alpha;
+
     // Glow for selected
     if (isSelected) {
       ctx.beginPath();
@@ -141,15 +150,19 @@ export default function GrafoPage() {
       ctx.stroke();
     }
 
-    // Label
-    const label = node.label || "";
-    const fontSize = isDoc ? 4 : 3;
-    ctx.font = `${isDoc ? "bold " : ""}${fontSize}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = "#0f172a";
-    ctx.fillText(label.slice(0, 30), node.x, node.y + radius + 2);
-  }, [selectedNode]);
+    // Label (hide if dimmed)
+    if (!isDimmed) {
+      const label = node.label || "";
+      const fontSize = isDoc ? 4 : 3;
+      ctx.font = `${isDoc ? "bold " : ""}${fontSize}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(label.slice(0, 30), node.x, node.y + radius + 2);
+    }
+
+    ctx.globalAlpha = 1;
+  }, [selectedNode, highlightFilter]);
 
   if (isLoading) {
     return (
@@ -200,25 +213,46 @@ export default function GrafoPage() {
         </div>
       )}
 
-      {/* Stats bar */}
+      {/* Stats toggle buttons */}
       <div className="mb-4 flex gap-3">
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2 shadow-sm">
-          <div className="h-3 w-3 rounded-full" style={{ backgroundColor: ENTITY_COLORS.document }} />
-          <span className="text-sm font-medium text-foreground">{stats.documents}</span>
-          <span className="text-xs text-muted">documentos</span>
-        </div>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2 shadow-sm">
-          <div className="h-3 w-3 rounded-full bg-spark" />
-          <span className="text-sm font-medium text-foreground">{stats.entities}</span>
-          <span className="text-xs text-muted">entidades</span>
-        </div>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2 shadow-sm">
-          <svg className="h-3.5 w-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <button
+          onClick={() => setHighlightFilter(highlightFilter === "documents" ? "all" : "documents")}
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-left transition hover:-translate-y-0.5 hover:shadow-md ${
+            highlightFilter === "documents"
+              ? "border-foreground bg-foreground text-white shadow-md"
+              : "border-border bg-white shadow-sm"
+          }`}
+        >
+          <div className={`h-3 w-3 rounded-full ${highlightFilter === "documents" ? "bg-white" : ""}`} style={highlightFilter !== "documents" ? { backgroundColor: ENTITY_COLORS.document } : {}} />
+          <span className="text-sm font-medium">{stats.documents}</span>
+          <span className={`text-xs ${highlightFilter === "documents" ? "text-white/70" : "text-muted"}`}>documentos</span>
+        </button>
+        <button
+          onClick={() => setHighlightFilter(highlightFilter === "entities" ? "all" : "entities")}
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-left transition hover:-translate-y-0.5 hover:shadow-md ${
+            highlightFilter === "entities"
+              ? "border-spark bg-spark text-white shadow-md"
+              : "border-border bg-white shadow-sm"
+          }`}
+        >
+          <div className={`h-3 w-3 rounded-full ${highlightFilter === "entities" ? "bg-white" : "bg-spark"}`} />
+          <span className="text-sm font-medium">{stats.entities}</span>
+          <span className={`text-xs ${highlightFilter === "entities" ? "text-white/70" : "text-muted"}`}>entidades</span>
+        </button>
+        <button
+          onClick={() => setHighlightFilter(highlightFilter === "connections" ? "all" : "connections")}
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-left transition hover:-translate-y-0.5 hover:shadow-md ${
+            highlightFilter === "connections"
+              ? "border-indigo-500 bg-indigo-500 text-white shadow-md"
+              : "border-border bg-white shadow-sm"
+          }`}
+        >
+          <svg className={`h-3.5 w-3.5 ${highlightFilter === "connections" ? "text-white" : "text-muted"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.86-2.06a4.5 4.5 0 00-1.242-7.244l-4.5-4.5a4.5 4.5 0 00-6.364 6.364L4.34 8.374" />
           </svg>
-          <span className="text-sm font-medium text-foreground">{stats.connections}</span>
-          <span className="text-xs text-muted">conexoes</span>
-        </div>
+          <span className="text-sm font-medium">{stats.connections}</span>
+          <span className={`text-xs ${highlightFilter === "connections" ? "text-white/70" : "text-muted"}`}>conexoes</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
@@ -256,8 +290,8 @@ export default function GrafoPage() {
                   ctx.fill();
                 }}
                 onNodeClick={handleNodeClick}
-                linkColor={() => "#e2e8f0"}
-                linkWidth={1}
+                linkColor={() => highlightFilter === "connections" ? "#6366f1" : "#e2e8f0"}
+                linkWidth={highlightFilter === "connections" ? 2 : 1}
                 linkDirectionalParticles={0}
                 cooldownTicks={100}
                 d3AlphaDecay={0.02}
