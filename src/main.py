@@ -63,6 +63,15 @@ async def startup_event():
                 "chunk_type": {"type": "keyword"},
                 "image_path": {"type": "keyword"},
                 "image_category": {"type": "keyword"},
+                "entities": {
+                    "type": "nested",
+                    "properties": {
+                        "name": {"type": "keyword"},
+                        "type": {"type": "keyword"},
+                        "normalized": {"type": "keyword"},
+                    },
+                },
+                "related_documents": {"type": "keyword"},
             }
         },
     )

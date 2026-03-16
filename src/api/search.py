@@ -12,7 +12,7 @@ async def search_documents(
 ):
     search_service = get_search_service()
     query_vector = await search_service.embed_query(body.query)
-    results = await search_service.search_chunks(
+    results = await search_service.search_with_graph(
         query_vector=query_vector,
         owner=current_user["id"],
         k=body.k,

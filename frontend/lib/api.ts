@@ -379,8 +379,30 @@ export async function getDocumentImages(
 }
 
 // ------------------------------------------------------------------
+// Graph / Entities
+// ------------------------------------------------------------------
+
+export function getDocumentEntities(documentId: string): Promise<EntityInfo[]> {
+  return apiFetch(`/api/documents/${documentId}/entities`);
+}
+
+export function getRelatedDocuments(documentId: string): Promise<DocumentInfo[]> {
+  return apiFetch(`/api/documents/${documentId}/related`);
+}
+
+export function reindexEntities(): Promise<{ processed: number; total: number }> {
+  return apiFetch("/api/documents/graph/reindex", { method: "POST" });
+}
+
+// ------------------------------------------------------------------
 // Search & AI (Phase 4)
 // ------------------------------------------------------------------
+
+export interface EntityInfo {
+  name: string;
+  type: string;
+  normalized: string;
+}
 
 export interface SearchResult {
   document_id: string;
@@ -393,6 +415,8 @@ export interface SearchResult {
   score: number;
   chunk_type?: string;
   image_path?: string;
+  entities?: EntityInfo[];
+  graph_expanded?: boolean;
 }
 
 export interface SearchRequest {
@@ -546,6 +570,8 @@ export interface AskSource {
   chunk_type: string | null;
   image_path: string | null;
   text: string;
+  graph_expanded?: boolean;
+  entities?: EntityInfo[];
 }
 
 export async function askQuestion(

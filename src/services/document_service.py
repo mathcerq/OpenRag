@@ -17,6 +17,7 @@ from utils.document_processing import (
     is_image_file,
 )
 from dependencies import get_llm_config_service
+from services.entity_service import extract_entities
 
 logger = structlog.get_logger()
 
@@ -124,6 +125,14 @@ class DocumentService:
 
         log.info("Document indexed", chunks_indexed=indexed_count)
 
+        # Step 6.5: Extract entities and detect relationships
+        await self._extract_and_link_entities(
+            document_id=file_hash,
+            texts=texts,
+            owner=owner_user_id,
+            log=log,
+        )
+
         # Step 7: Extract and process images
         pictures = slim_doc.get("pictures", [])
         images_saved = 0
@@ -147,6 +156,169 @@ class DocumentService:
             "chunks": total_indexed,
             "images": images_saved,
         }
+
+    # ------------------------------------------------------------------
+    # Entity extraction and relationship detection (GraphRAG)
+    # ------------------------------------------------------------------
+
+    async def _extract_and_link_entities(
+        self, document_id: str, texts: list[str], owner: str, log
+    ) -> None:
+        """Extract entities from document text and link to related documents."""
+        combined_text = "\n\n".join(texts)
+        entities = await extract_entities(self.openai, combined_text)
+        if not entities:
+            log.info("No entities extracted")
+            return
+
+        log.info("Entities extracted", count=len(entities))
+
+        # Update all chunks of this document with entities
+        await self.opensearch.update_by_query(
+            index=INDEX_NAME,
+            body={
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                        ]
+                    }
+                },
+                "script": {
+                    "source": "ctx._source.entities = params.entities",
+                    "lang": "painless",
+                    "params": {"entities": entities},
+                },
+            },
+            refresh=True,
+        )
+
+        # Find related documents sharing entities
+        normalized_names = list({e["normalized"] for e in entities})
+        await self._detect_relationships(document_id, normalized_names, owner, log)
+
+    async def _detect_relationships(
+        self, document_id: str, entity_names: list[str], owner: str, log
+    ) -> None:
+        """Find other documents sharing entities and update related_documents."""
+        if not entity_names:
+            return
+
+        # Search for other documents that share any of these entities
+        result = await self.opensearch.search(
+            index=INDEX_NAME,
+            body={
+                "size": 0,
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"owner": owner}},
+                            {
+                                "nested": {
+                                    "path": "entities",
+                                    "query": {
+                                        "terms": {
+                                            "entities.normalized": entity_names[:100]
+                                        }
+                                    },
+                                }
+                            },
+                        ],
+                        "must_not": [{"term": {"document_id": document_id}}],
+                    }
+                },
+                "aggs": {
+                    "related_docs": {
+                        "terms": {"field": "document_id", "size": 20}
+                    }
+                },
+            },
+        )
+
+        related_ids = [
+            b["key"]
+            for b in result.get("aggregations", {})
+            .get("related_docs", {})
+            .get("buckets", [])
+        ]
+
+        if not related_ids:
+            log.info("No related documents found")
+            return
+
+        log.info("Related documents found", count=len(related_ids), ids=related_ids[:5])
+
+        # Update current document's chunks with related_documents
+        await self.opensearch.update_by_query(
+            index=INDEX_NAME,
+            body={
+                "query": {
+                    "bool": {
+                        "must": [
+                            {"term": {"document_id": document_id}},
+                            {"term": {"owner": owner}},
+                        ]
+                    }
+                },
+                "script": {
+                    "source": "ctx._source.related_documents = params.related",
+                    "lang": "painless",
+                    "params": {"related": related_ids},
+                },
+            },
+        )
+
+        # Update related documents to include this document in their related list
+        for rel_id in related_ids:
+            await self.opensearch.update_by_query(
+                index=INDEX_NAME,
+                body={
+                    "query": {
+                        "bool": {
+                            "must": [
+                                {"term": {"document_id": rel_id}},
+                                {"term": {"owner": owner}},
+                            ]
+                        }
+                    },
+                    "script": {
+                        "source": (
+                            "if (ctx._source.related_documents == null) {"
+                            "  ctx._source.related_documents = [params.new_id];"
+                            "} else if (!ctx._source.related_documents.contains(params.new_id)) {"
+                            "  ctx._source.related_documents.add(params.new_id);"
+                            "}"
+                        ),
+                        "lang": "painless",
+                        "params": {"new_id": document_id},
+                    },
+                },
+            )
+
+        # Refresh index after all updates
+        await self.opensearch.indices.refresh(index=INDEX_NAME)
+
+    async def reindex_entities(self, owner: str) -> dict:
+        """Re-extract entities for all documents belonging to owner."""
+        documents = await self.list_documents(owner=owner)
+        processed = 0
+        for doc in documents:
+            chunks = await self.get_document_chunks(owner=owner, document_id=doc["document_id"])
+            if not chunks:
+                continue
+            texts = [c["text"] for c in chunks if c.get("text", "").strip()]
+            if not texts:
+                continue
+            log = logger.bind(document_id=doc["document_id"], filename=doc["filename"])
+            await self._extract_and_link_entities(
+                document_id=doc["document_id"],
+                texts=texts,
+                owner=owner,
+                log=log,
+            )
+            processed += 1
+        return {"processed": processed, "total": len(documents)}
 
     # ------------------------------------------------------------------
     # Image extraction and processing
@@ -375,7 +547,7 @@ class DocumentService:
                     }
                 },
                 "sort": [{"page": "asc"}],
-                "_source": ["page", "text", "filename", "mimetype", "collection", "indexed_time"],
+                "_source": ["page", "text", "filename", "mimetype", "collection", "indexed_time", "entities", "related_documents"],
             },
         )
         hits = result["hits"]["hits"]

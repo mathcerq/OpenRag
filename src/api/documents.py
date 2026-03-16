@@ -218,6 +218,54 @@ async def delete_document(
     return result
 
 
+@router.get("/{document_id}/entities")
+async def get_document_entities(
+    document_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Return extracted entities for a specific document."""
+    document_service = get_document_service()
+    chunks = await document_service.get_document_chunks(
+        owner=current_user["id"], document_id=document_id
+    )
+    if chunks is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    # Get entities from first chunk (all chunks share the same entities)
+    entities = chunks[0].get("entities", []) if chunks else []
+    return entities
+
+
+@router.get("/{document_id}/related")
+async def get_related_documents(
+    document_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Return documents related to this one via shared entities."""
+    document_service = get_document_service()
+    chunks = await document_service.get_document_chunks(
+        owner=current_user["id"], document_id=document_id
+    )
+    if chunks is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    related_ids = chunks[0].get("related_documents", []) if chunks else []
+    if not related_ids:
+        return []
+    # Fetch document info for related docs
+    all_docs = await document_service.list_documents(owner=current_user["id"])
+    related = [d for d in all_docs if d["document_id"] in related_ids]
+    return related
+
+
+@router.post("/graph/reindex")
+async def reindex_entities(
+    current_user: dict = Depends(get_current_user),
+):
+    """Re-extract entities for all documents (admin tool)."""
+    document_service = get_document_service()
+    result = await document_service.reindex_entities(owner=current_user["id"])
+    return result
+
+
 @router.put("/chunks/{chunk_id}")
 async def update_chunk_text(
     chunk_id: str,

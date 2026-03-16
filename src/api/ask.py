@@ -17,7 +17,7 @@ async def ask_question(
     search_service = get_search_service()
     openai_client = get_openai_client()
     query_vector = await search_service.embed_query(body.question)
-    chunks = await search_service.search_chunks(
+    chunks = await search_service.search_with_graph(
         query_vector=query_vector,
         owner=current_user["id"],
         k=5,
@@ -36,9 +36,12 @@ async def ask_question(
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
-    context = "\n\n---\n\n".join(
-        f"[{c['filename']} p.{c['page']}]\n{c['text']}" for c in chunks
-    )
+    # Build context: label direct vs graph-expanded results
+    context_parts = []
+    for c in chunks:
+        label = "[DOCUMENTO RELACIONADO] " if c.get("graph_expanded") else ""
+        context_parts.append(f"{label}[{c['filename']} p.{c['page']}]\n{c['text']}")
+    context = "\n\n---\n\n".join(context_parts)
     logger.info(
         "ask: streaming GPT response",
         owner=current_user["id"],
@@ -55,6 +58,8 @@ async def ask_question(
             "chunk_type": c.get("chunk_type"),
             "image_path": c.get("image_path"),
             "text": c.get("text", "")[:200],
+            "graph_expanded": c.get("graph_expanded", False),
+            "entities": c.get("entities", []),
         }
         sources.append(src)
 
@@ -70,9 +75,12 @@ async def ask_question(
                     "role": "system",
                     "content": (
                         "You are a helpful assistant. Answer the user's question "
-                        "using ONLY the provided document context. If the answer is "
-                        "not in the context, say so. Respond in the same language as "
-                        "the question."
+                        "using ONLY the provided document context. The context may "
+                        "include directly relevant documents and [DOCUMENTO RELACIONADO] "
+                        "entries which are cross-referenced documents that share entities "
+                        "with the main results. Use related documents to provide broader "
+                        "context when helpful. If the answer is not in the context, say so. "
+                        "Respond in the same language as the question."
                     ),
                 },
                 {

@@ -145,6 +145,19 @@ export default function SearchPage() {
     });
   }
 
+  function entityColor(type: string): string {
+    const colors: Record<string, string> = {
+      pessoa: "bg-amber-100 text-amber-800",
+      organizacao: "bg-blue-100 text-blue-800",
+      municipio: "bg-emerald-100 text-emerald-800",
+      legislacao: "bg-rose-100 text-rose-800",
+      servico: "bg-purple-100 text-purple-800",
+      local: "bg-teal-100 text-teal-800",
+      data_evento: "bg-orange-100 text-orange-800",
+    };
+    return colors[type] || "bg-slate-100 text-slate-700";
+  }
+
   const imageSourcesFromAsk = askSources.filter((s) => s.chunk_type === "image" && s.image_path);
 
   return (
@@ -295,6 +308,7 @@ export default function SearchPage() {
               <div className="space-y-3 lg:col-span-3">
                 {results.map((result, idx) => {
                   const isImage = result.chunk_type === "image" && result.image_path;
+                  const isExpanded = result.graph_expanded;
                   return (
                     <button
                       key={`${result.document_id}-${result.page}-${idx}`}
@@ -302,11 +316,21 @@ export default function SearchPage() {
                       className={`w-full rounded-2xl border bg-white p-4 text-left transition hover:shadow-md ${
                         selectedResult === result
                           ? "border-spark bg-sky-50/30 shadow-sm"
-                          : "border-border"
+                          : isExpanded
+                            ? "border-indigo-200 bg-indigo-50/30"
+                            : "border-border"
                       } cursor-pointer`}
                     >
                       <div className="mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-2">
+                          {isExpanded && (
+                            <span className="flex items-center gap-1 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700" title="Documento relacionado via entidades compartilhadas">
+                              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.86-2.06a4.5 4.5 0 00-1.242-7.244l-4.5-4.5a4.5 4.5 0 00-6.364 6.364L4.34 8.374" />
+                              </svg>
+                              GRAFO
+                            </span>
+                          )}
                           <span className="font-medium text-foreground">{result.filename}</span>
                           <span className="text-xs text-muted">p. {result.page}</span>
                           {isImage && (
@@ -315,7 +339,9 @@ export default function SearchPage() {
                             </span>
                           )}
                         </div>
-                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          isExpanded ? "bg-indigo-100 text-indigo-700" : "bg-sky-100 text-sky-700"
+                        }`}>
                           {Math.round(result.score * 100)}%
                         </span>
                       </div>
@@ -346,6 +372,29 @@ export default function SearchPage() {
                         />
                         {result.text.length > 200 && "..."}
                       </div>
+
+                      {/* Entity pills */}
+                      {result.entities && result.entities.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {result.entities.slice(0, 6).map((ent, eidx) => (
+                            <span
+                              key={eidx}
+                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                                entityColor(ent.type)
+                              }`}
+                              title={ent.type}
+                            >
+                              {ent.name}
+                            </span>
+                          ))}
+                          {result.entities.length > 6 && (
+                            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-muted">
+                              +{result.entities.length - 6}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
                       <div className="mt-2 flex items-center gap-2">
                         <span className="text-xs text-muted">{result.mimetype}</span>
                         {result.collection && (
@@ -391,6 +440,25 @@ export default function SearchPage() {
                     )}
 
                     <div className="max-h-[50vh] overflow-y-auto p-4">
+                      {/* Entity badges */}
+                      {selectedResult.entities && selectedResult.entities.length > 0 && (
+                        <div className="mb-4 border-b border-border pb-3">
+                          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+                            Entidades
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {selectedResult.entities.map((ent, eidx) => (
+                              <span
+                                key={eidx}
+                                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${entityColor(ent.type)}`}
+                              >
+                                {ent.name}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
                         {selectedResult.text}
                       </div>
@@ -509,8 +577,17 @@ export default function SearchPage() {
                       {askSources.map((src, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-foreground/70"
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${
+                            src.graph_expanded
+                              ? "bg-indigo-100 text-indigo-700"
+                              : "bg-slate-100 text-foreground/70"
+                          }`}
                         >
+                          {src.graph_expanded && (
+                            <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.86-2.06a4.5 4.5 0 00-1.242-7.244l-4.5-4.5a4.5 4.5 0 00-6.364 6.364L4.34 8.374" />
+                            </svg>
+                          )}
                           {src.chunk_type === "image" && (
                             <span className="rounded-full bg-sky-100 px-1 text-[9px] font-bold text-sky-700">IMG</span>
                           )}
