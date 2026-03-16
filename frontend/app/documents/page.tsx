@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useAuth } from "@/contexts/auth-context";
 import ConfirmModal from "@/components/confirm-modal";
 import {
@@ -14,11 +15,18 @@ import {
   getDocumentImages,
   deleteImage,
   updateChunkText,
+  getDocumentEntities,
+  getRelatedDocuments,
   DocumentInfo,
   CollectionInfo,
   DocumentChunk,
   DocumentImage,
+  type EntityInfo,
 } from "@/lib/api";
+
+const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), {
+  ssr: false,
+});
 
 export default function DocumentsPage() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -40,12 +48,16 @@ export default function DocumentsPage() {
   const [images, setImages] = useState<DocumentImage[]>([]);
   const [loadingChunks, setLoadingChunks] = useState(false);
   const [selectedChunkIdx, setSelectedChunkIdx] = useState(0);
-  const [previewTab, setPreviewTab] = useState<"text" | "images">("text");
+  const [previewTab, setPreviewTab] = useState<"text" | "images" | "grafo">("text");
   const [confirmDelete, setConfirmDelete] = useState<DocumentInfo | null>(null);
   const [confirmDeleteImg, setConfirmDeleteImg] = useState<DocumentImage | null>(null);
   const [editingChunk, setEditingChunk] = useState(false);
   const [editText, setEditText] = useState("");
   const [savingChunk, setSavingChunk] = useState(false);
+  const [docEntities, setDocEntities] = useState<EntityInfo[]>([]);
+  const [relatedDocs, setRelatedDocs] = useState<DocumentInfo[]>([]);
+  const [loadingGraph, setLoadingGraph] = useState(false);
+  const miniGraphRef = useRef<any>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -152,6 +164,91 @@ export default function DocumentsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao mover documento");
     }
+  }
+
+  async function loadDocGraph(docId: string) {
+    setLoadingGraph(true);
+    try {
+      const [ents, related] = await Promise.all([
+        getDocumentEntities(docId),
+        getRelatedDocuments(docId),
+      ]);
+      setDocEntities(ents);
+      setRelatedDocs(related);
+    } catch {
+      setDocEntities([]);
+      setRelatedDocs([]);
+    } finally {
+      setLoadingGraph(false);
+    }
+  }
+
+  function handleTabChange(tab: "text" | "images" | "grafo") {
+    setPreviewTab(tab);
+    if (tab === "grafo" && selectedDoc) {
+      loadDocGraph(selectedDoc.document_id);
+    }
+  }
+
+  function buildMiniGraphData() {
+    if (!selectedDoc) return { nodes: [], links: [] };
+
+    const COLORS: Record<string, string> = {
+      document: "#0f172a",
+      pessoa: "#f59e0b",
+      organizacao: "#3b82f6",
+      municipio: "#10b981",
+      legislacao: "#ef4444",
+      servico: "#8b5cf6",
+      local: "#14b8a6",
+      data_evento: "#f97316",
+      related: "#6366f1",
+    };
+
+    const nodes: any[] = [
+      {
+        id: `doc:${selectedDoc.document_id}`,
+        label: selectedDoc.filename.slice(0, 30),
+        group: "document",
+        color: COLORS.document,
+        size: 10,
+      },
+    ];
+    const links: any[] = [];
+
+    // Entity nodes
+    for (const ent of docEntities) {
+      const entId = `ent:${ent.type}:${ent.normalized}`;
+      nodes.push({
+        id: entId,
+        label: ent.name,
+        group: ent.type,
+        color: COLORS[ent.type] || "#94a3b8",
+        size: 5,
+      });
+      links.push({
+        source: `doc:${selectedDoc.document_id}`,
+        target: entId,
+      });
+    }
+
+    // Related document nodes
+    for (const rel of relatedDocs) {
+      const relId = `doc:${rel.document_id}`;
+      nodes.push({
+        id: relId,
+        label: rel.filename.slice(0, 30),
+        group: "related",
+        color: COLORS.related,
+        size: 8,
+      });
+      links.push({
+        source: `doc:${selectedDoc.document_id}`,
+        target: relId,
+      });
+    }
+
+    return { nodes, links };
   }
 
   function startEditing() {
@@ -420,7 +517,7 @@ export default function DocumentsPage() {
                 {/* Preview tabs */}
                 <div className="flex border-b border-border">
                   <button
-                    onClick={() => setPreviewTab("text")}
+                    onClick={() => handleTabChange("text")}
                     className={`px-5 py-2 text-sm font-medium transition ${
                       previewTab === "text"
                         ? "border-b-2 border-foreground text-foreground"
@@ -430,7 +527,7 @@ export default function DocumentsPage() {
                     Texto ({chunks.length})
                   </button>
                   <button
-                    onClick={() => setPreviewTab("images")}
+                    onClick={() => handleTabChange("images")}
                     className={`px-5 py-2 text-sm font-medium transition ${
                       previewTab === "images"
                         ? "border-b-2 border-foreground text-foreground"
@@ -438,6 +535,22 @@ export default function DocumentsPage() {
                     }`}
                   >
                     Imagens ({images.length})
+                  </button>
+                  <button
+                    onClick={() => handleTabChange("grafo")}
+                    className={`flex items-center gap-1.5 px-5 py-2 text-sm font-medium transition ${
+                      previewTab === "grafo"
+                        ? "border-b-2 border-foreground text-foreground"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <circle cx="6" cy="6" r="2.5" />
+                      <circle cx="18" cy="6" r="2.5" />
+                      <circle cx="12" cy="18" r="2.5" />
+                      <path strokeLinecap="round" d="M8.25 7.25l3.75 9.5M15.75 7.25L12 16.75M7.75 7.75l8.5-1.5" />
+                    </svg>
+                    Grafo
                   </button>
                 </div>
 
@@ -517,6 +630,116 @@ export default function DocumentsPage() {
                       )}
                     </div>
                   </>
+                )}
+
+                {/* Grafo tab */}
+                {previewTab === "grafo" && (
+                  <div className="p-4">
+                    {loadingGraph ? (
+                      <div className="flex h-64 items-center justify-center">
+                        <p className="text-sm text-muted">Carregando grafo...</p>
+                      </div>
+                    ) : docEntities.length === 0 ? (
+                      <div className="flex h-64 items-center justify-center">
+                        <p className="text-sm text-muted">Nenhuma entidade extraida deste documento.</p>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="overflow-hidden rounded-xl border border-border bg-slate-50">
+                          <ForceGraph2D
+                            ref={miniGraphRef}
+                            graphData={buildMiniGraphData()}
+                            width={480}
+                            height={350}
+                            nodeCanvasObject={(node: any, ctx: CanvasRenderingContext2D) => {
+                              const r = node.size || 5;
+                              ctx.beginPath();
+                              ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
+                              ctx.fillStyle = node.color || "#94a3b8";
+                              ctx.fill();
+                              if (node.group === "document" || node.group === "related") {
+                                ctx.strokeStyle = "#fff";
+                                ctx.lineWidth = 1.5;
+                                ctx.stroke();
+                              }
+                              const fontSize = node.group === "document" || node.group === "related" ? 4 : 3;
+                              ctx.font = `${node.group === "document" ? "bold " : ""}${fontSize}px sans-serif`;
+                              ctx.textAlign = "center";
+                              ctx.textBaseline = "top";
+                              ctx.fillStyle = "#0f172a";
+                              ctx.fillText((node.label || "").slice(0, 25), node.x, node.y + r + 2);
+                            }}
+                            nodePointerAreaPaint={(node: any, color: string, ctx: CanvasRenderingContext2D) => {
+                              ctx.beginPath();
+                              ctx.arc(node.x, node.y, (node.size || 5) + 4, 0, 2 * Math.PI);
+                              ctx.fillStyle = color;
+                              ctx.fill();
+                            }}
+                            linkColor={() => "#cbd5e1"}
+                            linkWidth={1}
+                            cooldownTicks={80}
+                            d3AlphaDecay={0.03}
+                            d3VelocityDecay={0.3}
+                            backgroundColor="#f8fafc"
+                            onEngineStop={() => miniGraphRef.current?.zoomToFit(300, 40)}
+                          />
+                        </div>
+
+                        {/* Entity list */}
+                        <div className="mt-4 space-y-2">
+                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+                            {docEntities.length} entidades extraidas
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {docEntities.map((ent, idx) => {
+                              const colors: Record<string, string> = {
+                                pessoa: "bg-amber-100 text-amber-800",
+                                organizacao: "bg-blue-100 text-blue-800",
+                                municipio: "bg-emerald-100 text-emerald-800",
+                                legislacao: "bg-rose-100 text-rose-800",
+                                servico: "bg-purple-100 text-purple-800",
+                                local: "bg-teal-100 text-teal-800",
+                                data_evento: "bg-orange-100 text-orange-800",
+                              };
+                              return (
+                                <span
+                                  key={idx}
+                                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${colors[ent.type] || "bg-slate-100 text-slate-700"}`}
+                                  title={ent.type}
+                                >
+                                  {ent.name}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Related docs */}
+                        {relatedDocs.length > 0 && (
+                          <div className="mt-4 space-y-2">
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+                              {relatedDocs.length} documentos relacionados
+                            </p>
+                            <div className="space-y-1.5">
+                              {relatedDocs.map((rel) => (
+                                <div
+                                  key={rel.document_id}
+                                  className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2 text-xs"
+                                >
+                                  <svg className="h-3.5 w-3.5 shrink-0 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.86-2.06a4.5 4.5 0 00-1.242-7.244l-4.5-4.5a4.5 4.5 0 00-6.364 6.364L4.34 8.374" />
+                                  </svg>
+                                  <span className="truncate font-medium text-foreground" title={rel.filename}>
+                                    {rel.filename}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
                 )}
 
                 {/* Images tab */}
